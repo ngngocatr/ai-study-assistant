@@ -7,6 +7,9 @@ anti-cheat của Wayground.
 **Nút và thẻ đáp án không có nền**, kéo thả được, màu chữ tự lấy theo
 theme của trang nên chỉ hiện rõ khi rê chuột vào.
 
+**Phiên bản hiện tại: 1.4.9.** Bảng điều khiển theo theme sáng/tối,
+hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
+
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)
 - Cài trên điện thoại: [docs/MOBILE.md](docs/MOBILE.md)
 
@@ -18,13 +21,18 @@ theme của trang nên chỉ hiện rõ khi rê chuột vào.
 |---|---|
 | Đọc câu hỏi | Bắt câu hỏi trên trang, tự cập nhật khi chuyển câu (kể cả trang một-trang SPA) |
 | Đọc ảnh | Gửi kèm tối đa 3 ảnh trong vùng câu hỏi (`<img>`, `srcset`, `background-image`, `<svg>` inline) |
-| Trả lời | Dòng đầu luôn là `Đáp án: B` hoặc `Đáp án: A, C`; giải thích chỉ lưu vào lịch sử |
+| Dán ảnh | Dán ảnh bằng Ctrl+V, xem trước và xóa từng ảnh; tối đa 3 ảnh, 6 MB/ảnh; cần model hỗ trợ vision |
+| Trả lời | Giao diện chỉ hiện `B`, `A, C` hoặc `?` khi không xác định được; lời giải đầy đủ chỉ lưu vào lịch sử |
 | Thẻ nổi | Chỉ chữ, không nền, kéo thả, màu theo theme trang, mờ khi rảnh — rê chuột mới rõ |
+| Bảng điều khiển | Nền, chữ, nút và ô nhập theo theme trang; bấm ra ngoài để thu gọn; các nút tự động nằm trên đầu |
 | Tô đáp án | Viền xanh quanh lựa chọn khớp chữ cái AI trả về |
 | Chọn vùng | Nút **Vùng câu hỏi** để chỉ định chính xác khối chứa đề bài |
-| Lịch sử | 200 mục gần nhất, xuất JSON, có lời giải đầy đủ |
+| Lịch sử | Lưu riêng qua Tampermonkey, không hiển thị toàn bộ trong bảng; tối đa 200 mục / 32 MB, tự bỏ mục cũ nhất khi đầy |
+| Xuất PDF | Câu hỏi, lựa chọn A–D xuống dòng, đáp án, lời giải và ảnh hiển thị trực tiếp; không chèn URL nguồn hoặc thời gian từng câu |
+| Xuất JSON | Sao lưu dữ liệu lịch sử, gồm lời giải và ảnh dạng base64 |
 | Chống gọi trùng | Cache theo nội dung câu + lựa chọn + ảnh; giãn cách 2,5 giây; tối đa 15 lần/phút |
 | Wayground | Bỏ cảnh báo thoát fullscreen, chặn request `playerinfraction` / `_anserver` / `sentry` |
+| Sao chép | Cho phép bôi đen, Ctrl+C và menu chuột phải trên Wayground |
 
 Chi tiết kỹ thuật: [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -80,8 +88,8 @@ Ollama (LAN)  http://localhost:11434/v1                llama3.2
 
 **Đọc được câu hỏi có ảnh?** Chỉ khi model hỗ trợ vision:
 `gpt-4o`, `gpt-4.1`, `claude-3.5+`, `gemini-1.5+`.
-Model chỉ-text thì script tự bỏ ảnh, đọc phần chữ; nếu đề nằm hết
-trong hình thì trả `?`.
+Ở chế độ tự động, model từ chối ảnh thì script thử lại bằng chữ.
+Ảnh dán thủ công cần model hỗ trợ vision; nếu API báo lỗi, ảnh được giữ lại để thử lại.
 
 ---
 
@@ -90,21 +98,54 @@ trong hình thì trả `?`.
 | Thao tác | Kết quả |
 |---|---|
 | Bấm **AI Study** | Mở/đóng bảng điều khiển |
+| Bấm/chạm ngoài bảng | Thu gọn bảng, giữ nguyên nội dung đang nhập |
 | Giữ và kéo nút / thẻ | Đổi vị trí, lưu lại cho lần sau |
 | Bôi đen chữ rồi bấm **AI Study** | Đưa đoạn bôi đen vào ô câu hỏi |
 | Tick **Tự động** | Tự đọc đề và tự hỏi mỗi khi câu đổi |
 | Tick **Tô đáp án** | Viền xanh quanh lựa chọn đúng |
 | **Vùng câu hỏi** | Bấm lên trang để chỉ định khối đề bài (Esc huỷ) |
 | **Chép** trên thẻ | Chép đáp án gọn vào clipboard |
-| **Lịch sử** | Xem lời giải đầy đủ của các lần trước |
+| Dán ảnh vào ô nội dung | Xem trước ảnh, bấm **Phân tích** để gửi AI |
+| **Xuất PDF** | Mở trang in lịch sử có ảnh, chọn **Lưu dưới dạng PDF** |
+| **Xuất JSON** | Tải bản sao dữ liệu lịch sử |
+| **Xóa lịch sử** | Xóa lịch sử đã lưu sau khi xác nhận |
 
 Menu Tampermonkey cũng có: **AI Study: cấu hình** và **AI Study: bật/tắt tự động**.
+
+### Phân tích ảnh chụp màn hình
+
+1. Trên Windows, nhấn **Win+Shift+S** và chụp vùng câu hỏi.
+2. Mở **AI Study**, bấm vào ô **Nội dung luyện tập** rồi nhấn **Ctrl+V**.
+3. Có thể nhập thêm yêu cầu hoặc xóa từng ảnh trước khi gửi.
+4. Bấm **Phân tích**. Hỗ trợ chỉ ảnh hoặc chữ kèm ảnh, định dạng PNG, JPEG, WebP và GIF.
+
+Ảnh chỉ gửi đến API đã cấu hình khi bấm **Phân tích**. Sau khi phân tích
+thành công và lưu lịch sử, ảnh đính kèm tự xóa khỏi khung để không gửi nhầm
+sang câu tiếp theo. Nếu API lỗi, ảnh vẫn giữ để thử lại.
+
+### Xuất PDF có ảnh
+
+1. Bấm **Xuất PDF**. Cho phép cửa sổ bật lên nếu trình duyệt yêu cầu.
+2. Script dựng trang lịch sử theo thứ tự cũ đến mới và đợi ảnh tải xong.
+3. Trong hộp thoại in, chọn **Lưu dưới dạng PDF**, khổ **A4**, rồi bấm **Lưu**.
+4. Nếu đã đóng hộp thoại, bấm **In / Lưu PDF** trên trang xuất để mở lại.
+
+PDF hiển thị ảnh trực tiếp, không in chuỗi base64. Các lựa chọn A, B, C, D
+nằm trên từng dòng; dữ liệu lịch sử cũ có đủ nhãn A–D cùng dòng cũng được
+tách khi nhận diện được. Chữ trong tài liệu vẫn chọn và sao chép được.
+Nếu trình duyệt tự thêm địa chỉ vào đầu/chân trang, tắt **Đầu trang và chân trang** trong cài đặt in.
+
+Lịch sử gồm câu hỏi, lựa chọn nếu có, đáp án, lời giải và ảnh đã lưu.
+Ảnh của các mục cũ chưa lưu ảnh không thể khôi phục. **Xuất JSON** giữ
+ảnh dưới dạng base64 để sao lưu; **Xuất PDF** dùng để đọc và in.
+Lịch sử không được gửi lên máy chủ riêng để tạo PDF; hãy bảo vệ file xuất
+nếu nội dung câu hỏi hoặc ảnh có thông tin cá nhân.
 
 ---
 
 ## Giới hạn đã biết
 
-- **Trang vẽ đề bằng `<canvas>`**: không đọc được (không có URL ảnh để tải).
+- **Trang vẽ đề bằng `<canvas>`**: không tự đọc được; có thể chụp màn hình rồi dán ảnh để phân tích.
 - **Ảnh cách khối đề hơn 3 cấp DOM**: bỏ sót.
 - **Trang chặn CSP mạnh**: vẫn chạy vì panel nằm trong closed shadow root, nhưng có thể bị chặn ở vài site.
 - **Đổi theme bằng biến CSS không phát mutation**: màu chữ làm mới chậm nhất 4 giây.
@@ -116,6 +157,7 @@ Menu Tampermonkey cũng có: **AI Study: cấu hình** và **AI Study: bật/t�
 
 ```
 AI_Study_Assistant_v1.user.js   Script chính (kéo thả được vào Tampermonkey)
+AI_Study_Assistant_v1.meta.js   Metadata phiên bản cho trình quản lý userscript
 Ai_v2.user.js                   Bản cũ, chỉ để tham khảo
 LICENSE                         GPL-3.0
 docs/
