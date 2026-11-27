@@ -14,8 +14,10 @@ Quay lại: [README chính](../README.md) · Bản điện thoại: [MOBILE.md](
 1. Mở Chrome Web Store:
    <https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo>
 2. Bấm **Thêm vào Chrome** → **Thêm tiện ích**.
+<img src="./images/2026-11-27-08-29-23.png" style="display: block; margin: 0 auto;">
+
 3. Bấm biểu tượng mảnh ghép trên thanh địa chỉ → **Ghim** Tampermonkey
-   để thấy icon trên toolbar.
+   để thấy icon trên toolbar. 
 
 ### Firefox
 
@@ -27,6 +29,7 @@ Quay lại: [README chính](../README.md) · Bản điện thoại: [MOBILE.md](
 
 Bấm icon Tampermonkey trên toolbar. Nếu thấy bảng điều khiển có chữ
 **Dashboard** là đã cài xong.
+<img src="./images/2026-11-27-08-30-26.png" style="display: block; margin: 0 auto;">
 
 ---
 
@@ -38,8 +41,21 @@ Chrome mặc định tắt userscript của tiện ích chưa được kiểm du
 
 1. Mở `chrome://extensions` (hoặc `edge://extensions`).
 2. Bật **Developer mode** (góc trên phải).
+<img src="./images/2026-11-27-08-31-30.png" style="display: block; margin: 0 auto;">
+
 3. Tìm **Tampermonkey** → bật công tắc.
+<img src="./images/2026-11-27-08-31-47.png" style="display: block; margin: 0 auto;">
+
+Tiếp theo là bước **QUAN TRỌNG**: cho phép chạy script JS, không bật thì không chạy được
+<img src="./images/2026-11-27-08-36-52.png" style="display: block; margin: 0 auto;">
+<br>
+Bật Tamper:
+<img src="./images/2026-11-27-08-42-54.png" style="display: block; margin: 0 auto;">
+
 4. Khởi động lại trình duyệt.
+<img src="./images/2026-11-27-08-43-21.png" style="display: block; margin: 0 auto;">
+
+Thấy có số ở đây là thành công
 
 Nếu bỏ qua bước này, script sẽ cài nhưng **không chạy**.
 
@@ -63,8 +79,11 @@ Không cần làm gì thêm.
 
 2. Tampermonkey hiện trang cài đặt với tên
    **AI Study Assistant + Wayground Bypass**.
+<img src="./images/2026-11-27-08-33-19.png" style="display: block; margin: 0 auto;">
+
 3. Bấm **Cài đặt** (Install).
 4. Đóng tab vừa mở.
+<img src="./images/2026-11-27-08-33-56.png" style="display: block; margin: 0 auto;">
 
 ### Cách B — Cài từ file đã tải
 
@@ -87,6 +106,7 @@ Không cần làm gì thêm.
 1. Mở bất kỳ trang `https://` nào.
 2. Đợi 1–2 giây, nhìn góc dưới phải: có chữ **AI Study** rất mờ.
 3. Rê chuột vào chữ đó, chữ sáng lên và bấm được.
+<img src="./images/2026-11-27-08-44-01.png" style="display: block; margin: 0 auto;">
 
 Nếu không thấy:
 
@@ -103,6 +123,8 @@ Nếu không thấy:
 
 1. Bấm **AI Study**.
 2. Bảng điều khiển mở ra, phần **Cấu hình** tự bung ở lần đầu.
+<img src="./images/2026-11-27-08-44-22.png" style="display: block; margin: 0 auto;">
+
 3. Điền:
 
    ```
@@ -142,6 +164,11 @@ Muốn thử chế độ tự động:
 2. Tick **Tự động**.
 3. Chuyển sang câu khác — thẻ đáp án góc trên phải tự hiện chữ cái.
 
+**Chú ý**: khi hiện lên thông báo như thế này thì cứ chọn **Luôn cho phép**
+<img src="./images/2026-11-27-08-51-05.png" style="display: block; margin: 0 auto;">
+
+Text hơi mờ nên cố gắng nhìn kĩ ở các vị trí góc
+<img src="./images/2026-11-27-08-52-58.png" style="display: block; margin: 0 auto;">
 ---
 
 ## 7. Cập nhật script
