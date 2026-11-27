@@ -56,10 +56,10 @@ Không cần làm gì thêm.
 1. Mở link raw của file script:
 
    ```
-   https://raw.githubusercontent.com/<user>/<repo>/main/AI_Study_Assistant_v1.user.js
+   https://raw.githubusercontent.com/ngngocatr/ai-study-assistant/main/AI_Study_Assistant_v1.user.js
    ```
 
-   Thay `<user>` và `<repo>` bằng tài khoản và tên repo của bạn.
+   
 
 2. Tampermonkey hiện trang cài đặt với tên
    **AI Study Assistant + Wayground Bypass**.

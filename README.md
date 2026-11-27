@@ -38,7 +38,7 @@ Chi tiết kỹ thuật: [docs/FEATURES.md](docs/FEATURES.md).
 2. Mở link raw của file userscript, Tampermonkey sẽ hỏi cài đặt:
 
 ```
-https://raw.githubusercontent.com/<user>/<repo>/main/AI_Study_Assistant_v1.user.js
+https://raw.githubusercontent.com/ngngocatr/ai-study-assistant/main/AI_Study_Assistant_v1.user.js
 ```
 
 3. Bấm **Cài đặt**.

@@ -22,7 +22,7 @@ Kiwi là Chromium trên Android, cài được extension của Chrome Web Store.
 4. Mở link raw của script:
 
    ```
-   https://raw.githubusercontent.com/<user>/<repo>/main/AI_Study_Assistant_v1.user.js
+   https://raw.githubusercontent.com/ngngocatr/ai-study-assistant/main/AI_Study_Assistant_v1.user.js
    ```
 
 5. Tampermonkey hiện trang cài → bấm **Cài đặt**.
@@ -84,7 +84,7 @@ Yêu cầu: **iOS 15+** (khuyến nghị iOS 16+).
 1. Mở Safari, vào link raw:
 
    ```
-   https://raw.githubusercontent.com/<user>/<repo>/main/AI_Study_Assistant_v1.user.js
+   https://raw.githubusercontent.com/ngngocatr/ai-study-assistant/main/AI_Study_Assistant_v1.user.js
    ```
 
 2. Bấm nút **Chia sẻ** (Share) → **Userscripts** → **Save script**.
