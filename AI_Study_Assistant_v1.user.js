@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.9
+// @version      1.4.11
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -232,6 +232,7 @@
       #attachments img{display:block;width:96px;height:72px;object-fit:contain;border:1px solid var(--ai-panel-border,#bbb);border-radius:6px}
       #attachments button{width:100%;padding:3px;font-size:12px;margin-top:4px}
       .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
+      .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
       /* Nút: chỉ chữ, không nền, kéo được */
       .launch{float:right;text-shadow:0 0 3px var(--ai-halo,rgba(0,0,0,.35));padding:3px 6px!important;font-size:11px!important;line-height:1.2!important;border:0!important;border-radius:4px!important;background:transparent!important;color:var(--ai-btn,#8a8a8a)!important;opacity:.85;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
       .launch:hover{opacity:1;color:var(--ai-btn-strong,#333)!important}
@@ -255,10 +256,11 @@
       <pre id="ac-body"></pre>
     </div>
     <section class="panel" hidden>
-      <strong>AI Study Assistant v1.4.9</strong>
+      <strong>AI Study Assistant v1.4.11</strong>
       <div class="row" style="margin-top:8px">
         <label class="chk"><input type="checkbox" id="auto"> Tự động</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
+        <label class="chk hl-color" title="Đổi màu viền đáp án"><input type="color" id="hl-color" aria-label="Màu viền đáp án" value="#1e9e4a"></label>
         <button id="pick" title="Chọn chính xác vùng chứa câu hỏi">Vùng câu hỏi</button>
       </div>
       <small title="Tự đọc và hỏi AI khi đổi câu. Lịch sử lưu tối đa 200 mục / 32 MB; tự bỏ mục cũ nhất khi đầy.">Tự đọc câu hỏi; xuất lịch sử để xem lời giải.</small>
@@ -641,7 +643,8 @@
     const cardTitle = $('ac-title');
 
     const AUTO_KEY = 'auto';
-    const autoCfg = Object.assign({ enabled: false, highlight: false, selector: '' }, get(AUTO_KEY, {}));
+    const autoCfg = Object.assign({ enabled: false, highlight: false, highlightColor: '#1e9e4a', selector: '' }, get(AUTO_KEY, {}));
+    if (!/^#[0-9a-f]{6}$/i.test(autoCfg.highlightColor)) autoCfg.highlightColor = '#1e9e4a';
     const saveAuto = () => put(AUTO_KEY, autoCfg);
 
     // Bộ nhớ đáp án theo câu hỏi (trong phiên trang) để không gọi API lặp.
@@ -671,6 +674,9 @@
       catch (e) { return false; }
     };
 
+    const isPageChrome = (el) => !el || el === document.body || el === document.documentElement ||
+      el.matches('main,[role="main"],#root,#app,#__next,#__nuxt') || !!el.closest('header,footer,nav,aside,[role="navigation"],[role="banner"],[role="contentinfo"],[class*="footer"],[class*="sidebar"],[class*="toolbar"],[class*="navigation"]');
+
     // Máy không có layout (vd. môi trường test headless) trả rect toàn 0.
     // Chỉ tin kiểm tra kích thước khi trang thật sự có layout.
     const docHasLayout = () => {
@@ -683,12 +689,10 @@
     const isVisible = (el) => {
       try {
         if (!el || el.nodeType !== 1) return false;
-        if (el.hidden) return false;
-        if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return false;
-        const st = W.getComputedStyle ? W.getComputedStyle(el) : null;
-        if (st) {
-          if (st.display === 'none' || st.visibility === 'hidden') return false;
-          if (st.opacity === '0') return false;
+        for (let current = el; current; current = current.parentElement) {
+          if (current.hidden || current.getAttribute('aria-hidden') === 'true') return false;
+          const st = W.getComputedStyle ? W.getComputedStyle(current) : null;
+          if (st && (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0')) return false;
         }
         if (!docHasLayout()) return true;          // không có layout để kiểm tra
         const r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
@@ -696,15 +700,6 @@
         return true;
       } catch (e) { return false; }
     };
-
-    const hash = (s) => {
-      let h = 5381;
-      for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-      return h.toString(36);
-    };
-
-    const sig = (t) => t.length + ':' + hash(t);
-    const keyOf = (t) => hash(t.replace(/\s+/g, ' ').trim().toLowerCase());
 
     // --- Tìm vùng câu hỏi ---
     const KNOWN = [
@@ -737,7 +732,8 @@
         let list;
         try { list = document.querySelectorAll(sel); } catch (e) { continue; }
         for (const el of list) {
-          if (isOurs(el)) continue;
+          if (isOurs(el) || isPageChrome(el)) continue;
+          if (el.closest(OPTION_SEL)) continue;
           const t = text(el);
           if (t.length >= 6 && t.length <= 1500 && isVisible(el)) return { el, text: t, via: sel };
         }
@@ -768,7 +764,8 @@
       const cands = [];
       for (let i = 0; i < all.length && i < 4000; i++) {
         const el = all[i];
-        if (isOurs(el)) continue;
+        if (isOurs(el) || isPageChrome(el)) continue;
+        if (el.closest(OPTION_SEL) || el.querySelector(OPTION_SEL)) continue;
         const t = text(el);
         if (t.length < 10 || t.length > 900) continue;
         const parentText = el.parentElement ? text(el.parentElement) : '';
@@ -776,6 +773,9 @@
         if (t.split(' ').length < 2 && t.length < 40) continue;
         // loại khối chứa quá nhiều phần tử con (không phải text câu hỏi)
         if (el.children && el.children.length > 12) continue;
+        if (scoreOf(el) < 0) continue;
+        const context = el.closest('[class*="question"],[class*="problem"],[class*="prompt"],[data-testid*="question"],[data-cy*="question"]');
+        if (!context && !/[?？]/.test(t) && !/^(?:câu\s*(?:hỏi|\d)|chọn|tìm|tính|what|which|who|when|where|why|how|choose|select|find)\b/i.test(t)) continue;
         let bonus = 0;
         if (/[?？]/.test(t)) bonus += 120;                       // dấu hỏi
         if (/\b(what|which|who|when|where|why|how|is|are|does|do|can|should)\b/i.test(t)) bonus += 60;
@@ -796,22 +796,19 @@
       '[data-cy*="answer"]', '[data-testid*="answer"]',
       '[class*="answerText"]', '[class*="answer-text"]', '[class*="answerText"]',
       '[class*="answer"]', '[class*="option"]',
-      '[role="radio"]', '[role="button"][class*="choice"]'
+      '[data-cy*="option"]', '[data-testid*="option"]',
+      '[role="radio"]', '[role="option"]', '[role="button"][class*="choice"]'
     ].join(',');
 
     const findOptions = (qEl) => {
-      let scope = null;
-      try {
-        // Bắt đầu từ CHA của câu hỏi: closest() trên chính qEl có thể trả về qEl
-        // (khi class của nó khớp 'question'), dẫn tới không tìm được lựa chọn nào.
-        const start = qEl.parentElement || qEl;
-        scope = start.closest('main,[class*="quiz"],[class*="question"],[role="main"]') || qEl.parentElement || document.body;
-      } catch (e) { scope = qEl.parentElement || document.body; }
-      if (!scope || scope === qEl) scope = qEl.parentElement || document.body;
-      if (!scope) return [];
       let els = [];
-      try { els = Array.from(scope.querySelectorAll(OPTION_SEL)); } catch (e) { return []; }
-      els = els.filter((el) => !isOurs(el) && isVisible(el));
+      let scope = qEl;
+      // Desktop có thể đặt lựa chọn ngoài khối tiêu đề câu hỏi.
+      for (let hop = 0; scope && hop < 6; hop++, scope = scope.parentElement) {
+        if (scope === document.body || scope === document.documentElement || scope.matches('#root,#app,#__next,#__nuxt')) break;
+        els = Array.from(scope.querySelectorAll(OPTION_SEL)).filter((el) => !isOurs(el) && !isPageChrome(el) && isVisible(el));
+        if (els.length) break;
+      }
       // chỉ giữ node lá (không chứa node ứng viên khác)
       els = els.filter((el) => !els.some((o) => o !== el && el.contains(o)));
       const seen = new Set();
@@ -855,7 +852,7 @@
       if (autoCfg.selector) {
         let el = null;
         try { el = document.querySelector(autoCfg.selector); } catch (e) { el = null; }
-        if (el && !isOurs(el)) {
+        if (el && !isOurs(el) && !isPageChrome(el) && isVisible(el)) {
           const t = text(el);
           if (t) return { el, text: t, via: 'saved', options: findOptions(el) };
         }
@@ -877,7 +874,7 @@
       try { return new URL(String(u || ''), location.href).href; } catch (e) { return ''; }
     };
 
-    const collectImages = (qEl) => {
+    const collectImages = (qEl, options = []) => {
       const out = [];
       const seen = new Set();
       const hasLayout = docHasLayout();   // máy không layout thì bỏ mọi lọc kích thước
@@ -886,17 +883,19 @@
         const u = absUrl(raw);
         if (!u || seen.has(u)) return;
         if (!/^https?:/i.test(u)) return;   // bỏ blob:/data: rác
+        if (/(?:^|[\/_.-])(?:icon|emoji|favicon|sprite|logo|avatar|spinner|powerup|mascot|decoration|reward|sticker)(?:[\/_.-]|$)/i.test(u)) return;
         seen.add(u);
         out.push(u);
       };
 
       const scan = (node) => {
-        if (!node || !node.querySelectorAll) return;
+        if (!node || !node.querySelectorAll || isPageChrome(node)) return;
         let imgs = [];
-        try { imgs = Array.from(node.querySelectorAll('img')); } catch (e) { imgs = []; }
+        try { imgs = [...(node.matches('img') ? [node] : []), ...node.querySelectorAll('img')]; } catch (e) { imgs = []; }
         for (const img of imgs) {
           if (out.length >= MAX_IMAGES) break;
-          if (isOurs(img)) continue;
+          if (isOurs(img) || isPageChrome(img) || !isVisible(img) || img.closest('[aria-hidden="true"],[role="presentation"]')) continue;
+          if (/icon|emoji|favicon|sprite|logo|avatar|bullet|spinner|mascot|decoration|power.?up|reward|sticker/i.test([img.src, img.alt, img.className, img.getAttribute('role')].join(' '))) continue;
           {
             // Có layout thì dùng kích thước thật; không có layout thì đọc thuộc tính.
             const attrW = parseInt(img.getAttribute && img.getAttribute('width'), 10) || 0;
@@ -916,20 +915,20 @@
         }
         // ảnh nền (nhiều trang vẽ hình bằng background-image)
         let styled = [];
-        try { styled = Array.from(node.querySelectorAll('[style*="background"]')); } catch (e) { styled = []; }
+        try { styled = [...(node.matches('[style*="background"]') ? [node] : []), ...node.querySelectorAll('[style*="background"]')]; } catch (e) { styled = []; }
         for (const el of styled) {
           if (out.length >= MAX_IMAGES) break;
-          if (isOurs(el)) continue;
+          if (isOurs(el) || isPageChrome(el) || !isVisible(el)) continue;
           const bg = el.getAttribute && el.getAttribute('style');
           const m = bg && bg.match(/url\((["\']?)([^"\')]+)\1\)/);
           if (m && m[2] && !/^data:/i.test(m[2])) addUrl(m[2]);
         }
         // <svg> inline: chuyển thành data URI để model đọc được
         let svgs = [];
-        try { svgs = Array.from(node.querySelectorAll('svg')); } catch (e) { svgs = []; }
+        try { svgs = [...(node.matches('svg') ? [node] : []), ...node.querySelectorAll('svg')]; } catch (e) { svgs = []; }
         for (const svg of svgs) {
           if (out.length >= MAX_IMAGES) break;
-          if (isOurs(svg)) continue;
+          if (isOurs(svg) || isPageChrome(svg) || !isVisible(svg)) continue;
           if (hasLayout) {
             const box = svg.getBoundingClientRect ? svg.getBoundingClientRect() : null;
             if (box && (box.width < 40 || box.height < 40)) continue;
@@ -943,19 +942,43 @@
         }
       };
 
-      // Ưu tiên ảnh nằm cùng khối với câu hỏi, sau đó mở rộng ra khối cha.
+      // Chỉ mở rộng tới khối có ngữ nghĩa câu hỏi, không quét toàn trang.
       scan(qEl);
-      if (out.length < MAX_IMAGES) {
-        let scope = qEl.parentElement;
-        let hop = 0;
-        while (scope && hop < 3 && out.length < MAX_IMAGES) {
+      let scope = qEl.parentElement;
+      for (let hop = 0; scope && hop < 3 && out.length < MAX_IMAGES; hop++, scope = scope.parentElement) {
+        if (isPageChrome(scope) || scope.matches('main,[role="main"]')) break;
+        if (scope.matches('[class*="question"],[class*="problem"],[class*="prompt"],[data-testid*="question"],[data-cy*="question"]') && text(scope).length <= 3000) {
           scan(scope);
-          scope = scope.parentElement;
-          hop++;
+          break;
         }
       }
+      for (const option of options) if (out.length < MAX_IMAGES) scan(option.el);
       return out.slice(0, MAX_IMAGES);
     };
+
+    const readQuestion = () => {
+      const found = detect();
+      if (!found || !found.text) return null;
+      found.images = collectImages(found.el, found.options);
+      found.signature = JSON.stringify([found.text, (found.options || []).map((option) => option.text), found.images]);
+      return found;
+    };
+
+    const observeQuestion = () => {
+      const found = readQuestion();
+      const current = found ? found.signature : '';
+      if (current !== lastSig) {
+        lastSig = current;
+        askedSig = '';
+        pendingFound = null;
+        clearHighlight();
+        if (found) showCard('Đang đọc câu mới', '…');
+        else hideCard();
+      }
+      return found;
+    };
+
+    const isCurrentQuestion = (s) => autoCfg.enabled && lastSig === s && readQuestion()?.signature === s;
 
     // Tải ảnh thành data URL (GM_xmlhttpRequest để không vướng CORS).
     const imageToDataUrl = (url) => new Promise((resolve) => {
@@ -1033,38 +1056,37 @@
 
     // --- Tô sáng lựa chọn khớp đáp án ---
     const clearHighlight = () => {
-      for (const el of highlighted) {
-        try { el.style.outline = ''; el.style.outlineOffset = ''; } catch (e) { /* ignore */ }
+      for (const { el, styles } of highlighted) {
+        for (const [name, value, priority] of styles) {
+          if (value) el.style.setProperty(name, value, priority);
+          else el.style.removeProperty(name);
+        }
       }
       highlighted = [];
     };
 
-    const normCmp = (s) => String(s).toLowerCase().replace(/[\s.,;:!?'"()\[\]{}<>/\\|*_+=~`@#$%^&–—-]+/g, '');
-
     const applyHighlight = (options, answer) => {
-      clearHighlight();
-      if (!autoCfg.highlight || !options || !options.length || !answer) return;
-      const letters = parseLetters(answer, options.length);
       const targets = [];
-      if (letters.length) {
-        for (const L of letters) {
-          const i = L.charCodeAt(0) - 65;
-          if (options[i]) targets.push(options[i].el);
-        }
-      } else {
-        // Không tách được chữ cái: so khớp nội dung như cũ
-        const a = normCmp(answer);
-        for (const o of options) {
-          const t = normCmp(o.text);
-          if (t.length >= 2 && a.includes(t)) targets.push(o.el);
+      if (autoCfg.highlight && options && answer) {
+        for (const letter of parseLetters(answer, options.length)) {
+          const option = options[letter.charCodeAt(0) - 65];
+          if (!option) continue;
+          const el = option.el.closest('[role="radio"],[role="option"],button,[data-cy="answer-option"],[data-testid="answer-option"],[class*="option-container"],[class*="answer-container"]') || option.el;
+          if (!targets.includes(el)) targets.push(el);
         }
       }
+      if (highlighted.length === targets.length && highlighted.every((entry, index) =>
+        entry.el === targets[index] && entry.color === autoCfg.highlightColor &&
+        entry.el.style.getPropertyValue('outline') === entry.appliedOutline &&
+        entry.el.style.getPropertyPriority('outline') === 'important' &&
+        entry.el.style.getPropertyValue('outline-offset') === '-3px' &&
+        entry.el.style.getPropertyPriority('outline-offset') === 'important')) return;
+      clearHighlight();
       for (const el of targets) {
-        try {
-          el.style.outline = '3px solid #1e9e4a';
-          el.style.outlineOffset = '2px';
-          highlighted.push(el);
-        } catch (e) { /* ignore */ }
+        const styles = ['outline', 'outline-offset'].map((name) => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)]);
+        el.style.setProperty('outline', '3px solid ' + autoCfg.highlightColor, 'important');
+        el.style.setProperty('outline-offset', '-3px', 'important');
+        highlighted.push({ el, styles, color: autoCfg.highlightColor, appliedOutline: el.style.getPropertyValue('outline') });
       }
     };
 
@@ -1095,15 +1117,16 @@
       return true;
     };
 
-    // Trả về: 'started' | 'cached' | 'pending' | 'rate' | 'noconfig'
+    // Trả về: 'started' | 'cached' | 'pending' | 'rate' | 'noconfig' | 'stale'
     const autoAsk = async (found, s) => {
+      if (!isCurrentQuestion(s)) return 'stale';
       const c = get('config', {});
       if (!c.url || !c.key || !c.model) {
         showCard('Thiếu cấu hình', 'Mở AI Study > Cấu hình');
         return 'noconfig';
       }
-      const imgs = collectImages(found.el);
-      const k = keyOf(found.text + '|' + (found.options || []).map((o) => o.text).join('|') + '|' + imgs.join(','));
+      const imgs = found.images;
+      const k = s;
       if (cache.has(k)) {
         const hit = cache.get(k);
         showCard('Đã lưu', compactAnswer(hit, found.options));
@@ -1123,43 +1146,40 @@
           const dataUris = await Promise.all(imgs.map(imageToDataUrl));
           imageParts = dataUris.filter((u) => typeof u === 'string' && u.startsWith('data:image/'));
         }
+        if (!isCurrentQuestion(s)) return 'stale';
         const answer = await request(c, buildPrompt(found.text, found.options, imageParts), 500);
         cache.set(k, answer);
         if (cache.size > 400) cache.delete(cache.keys().next().value);
-        if (sig(found.text) !== lastSig) {          // câu hỏi đã đổi trong lúc chờ
-          card.classList.add('stale');
-          cardTitle.textContent = 'Câu trước';
-        } else {
-          cardTitle.textContent = 'Đáp án';
-        }
-        cardBody.textContent = compactAnswer(answer, found.options);
-        card.hidden = false;
-        applyHighlight(found.options, answer);
         // Đáp án đầy đủ (kèm giải thích) chỉ lưu vào lịch sử, không hiện trên thẻ.
         saveHistory(found.text, answer, imageParts, found.options);
+        if (!isCurrentQuestion(s)) return 'stale';
+        showCard('Đáp án', compactAnswer(answer, found.options));
+        applyHighlight(found.options, answer);
         return 'started';
       } catch (e) {
+        if (!isCurrentQuestion(s)) return 'stale';
         const msg = String(e && e.message || '');
         // Model không hỗ trợ ảnh: thử lại bằng chữ để vẫn có đáp án.
         if (imgs.length && /image|vision|multimodal|content|400|422/i.test(msg)) {
           try {
-            if (sig(found.text) === lastSig) cardTitle.textContent = 'Đáp án (chữ)';
+            cardTitle.textContent = 'Đáp án (chữ)';
             const plain = await request(c, buildPrompt(found.text, found.options, null), 500);
             cache.set(k, plain);
+            saveHistory(found.text, plain, imageParts, found.options);
+            if (!isCurrentQuestion(s)) return 'stale';
             showCard('Đáp án (chữ)', compactAnswer(plain, found.options));
             applyHighlight(found.options, plain);
-            saveHistory(found.text, plain, imageParts, found.options);
             return 'started';
           } catch (e2) { /* rơi xuống dưới */ }
         }
-        showCard('Lỗi', msg.slice(0, 40));
+        if (isCurrentQuestion(s)) showCard('Lỗi', msg.slice(0, 40));
         return 'started';
       } finally {
         inFlight = false;
         if (pendingFound) {
           const pf = pendingFound;
           pendingFound = null;
-          if (sig(pf.text) === lastSig) { askedSig = ''; schedule(300); }
+          if (pf.signature === lastSig) schedule(300);
         }
       }
     };
@@ -1168,18 +1188,18 @@
       scheduled = false;
       if (!autoCfg.enabled) return;
       let found = null;
-      try { found = detect(); } catch (e) { found = null; }
+      try { found = observeQuestion(); } catch (e) { found = null; }
       if (!found || !found.text) return;
-      const s = sig(found.text);
-      if (s === lastSig) return;
-      lastSig = s;
-      if (s === askedSig) return;
+      const s = found.signature;
+      if (s === askedSig) {
+        if (cache.has(s)) applyHighlight(found.options, cache.get(s));
+        return;
+      }
       const state = await autoAsk(found, s);
       // Chỉ đánh dấu "đã hỏi" khi thực sự đã xử lý xong câu này.
       // Nếu bị chặn do giãn cách hoặc đang chờ request khác thì để lần sau thử lại.
-      if (state === 'started' || state === 'cached') askedSig = s;
-      else if (state === 'rate') { lastSig = ''; schedule(1200); }
-      else if (state === 'pending') { lastSig = ''; }
+      if ((state === 'started' || state === 'cached') && isCurrentQuestion(s)) askedSig = s;
+      else if (state === 'rate') schedule(1200);
     };
 
     const schedule = (delay) => {
@@ -1218,6 +1238,7 @@
       e.preventDefault();
       e.stopPropagation();
       if (!el || el.nodeType !== 1 || isOurs(el)) return;
+      if (isPageChrome(el)) { pickStop('Chọn riêng khối câu hỏi, không chọn toàn trang hoặc thanh điều hướng.'); return; }
       const t = text(el);
       if (!t) { pickStop('Vùng đã chọn không có chữ. Chọn lại.'); return; }
       autoCfg.selector = cssPath(el);
@@ -1243,6 +1264,14 @@
     // --- Bật/tắt ---
     $('auto').checked = !!autoCfg.enabled;
     $('hl').checked = !!autoCfg.highlight;
+    $('hl-color').value = autoCfg.highlightColor;
+
+    const refreshHighlight = () => {
+      const found = readQuestion();
+      if (found && isCurrentQuestion(found.signature) && cache.has(found.signature)) {
+        applyHighlight(found.options, cache.get(found.signature));
+      } else clearHighlight();
+    };
 
     $('auto').onchange = () => {
       autoCfg.enabled = $('auto').checked;
@@ -1253,6 +1282,9 @@
         schedule();
         $('result').textContent = 'Tự động: BẬT. Đang đọc câu hỏi trên trang.';
       } else {
+        lastSig = '';
+        askedSig = '';
+        pendingFound = null;
         $('result').textContent = 'Tự động: TẮT.';
         hideCard();
         clearHighlight();
@@ -1262,7 +1294,13 @@
     $('hl').onchange = () => {
       autoCfg.highlight = $('hl').checked;
       saveAuto();
-      if (!autoCfg.highlight) clearHighlight();
+      refreshHighlight();
+    };
+
+    $('hl-color').oninput = () => {
+      autoCfg.highlightColor = $('hl-color').value;
+      saveAuto();
+      refreshHighlight();
     };
 
     /* ==========================================================
@@ -1484,11 +1522,17 @@
     const startWatch = () => {
       if (!W.MutationObserver) return;
       try {
-        new W.MutationObserver(() => { if (autoCfg.enabled) schedule(); })
-          .observe(document.body, { childList: true, subtree: true, characterData: true });
+        new W.MutationObserver((mutations) => {
+          if (!autoCfg.enabled || !mutations.some((mutation) => !isOurs(mutation.target))) return;
+          observeQuestion();
+          schedule();
+        }).observe(document.body, {
+          childList: true, subtree: true, characterData: true,
+          attributes: true, attributeFilter: ['src', 'srcset', 'style', 'class', 'hidden', 'aria-hidden']
+        });
       } catch (e) { /* ignore */ }
       // Lưới an toàn: kiểm tra định kỳ (SPA có thể không phát mutation ở body)
-      setInterval(() => { if (autoCfg.enabled) schedule(); }, 1500);
+      setInterval(() => { if (autoCfg.enabled) { observeQuestion(); schedule(); } }, 1500);
     };
     startWatch();
 
