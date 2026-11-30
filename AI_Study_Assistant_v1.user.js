@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.11
+// @version      1.4.12
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -25,6 +25,14 @@
 
   // Trong sandbox của Tampermonkey, mọi thứ phải thao tác trên object của PAGE.
   const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
+
+  // Đăng ký ở document-start để phím tắt của trang không chặn nhập trong panel.
+  for (const type of ['keydown', 'keypress', 'keyup', 'beforeinput']) {
+    W.addEventListener(type, (event) => {
+      const host = document.getElementById('__ai_study_host__');
+      if (host && event.composedPath().includes(host)) event.stopImmediatePropagation();
+    }, true);
+  }
 
   /* ============================================================
    * PHẦN A — WAYGROUND HELPER
@@ -256,7 +264,7 @@
       <pre id="ac-body"></pre>
     </div>
     <section class="panel" hidden>
-      <strong>AI Study Assistant v1.4.11</strong>
+      <strong>AI Study Assistant v1.4.12</strong>
       <div class="row" style="margin-top:8px">
         <label class="chk"><input type="checkbox" id="auto"> Tự động</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>

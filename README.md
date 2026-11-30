@@ -7,7 +7,7 @@ anti-cheat của Wayground.
 **Nút và thẻ đáp án không có nền**, kéo thả được, màu chữ tự lấy theo
 theme của trang nên chỉ hiện rõ khi rê chuột vào.
 
-**Phiên bản hiện tại: 1.4.11.** Bảng điều khiển theo theme sáng/tối,
+**Phiên bản hiện tại: 1.4.12.** Bảng điều khiển theo theme sáng/tối,
 hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
 
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)
@@ -26,6 +26,7 @@ hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có �
 | Chuyển câu | Xóa đáp án/tô sáng cũ ngay khi nhận diện câu mới; đối chiếu câu hỏi, thứ tự lựa chọn và ảnh trước khi hiện kết quả API |
 | Thẻ nổi | Chỉ chữ, không nền, kéo thả, màu theo theme trang, mờ khi rảnh — rê chuột mới rõ |
 | Bảng điều khiển | Nền, chữ, nút và ô nhập theo theme trang; bấm ra ngoài để thu gọn; các nút tự động nằm trên đầu |
+| Nhập liệu | Cách ly sự kiện bàn phím và `beforeinput` trong panel để phím tắt của trang không chặn dấu cách; giữ hành vi nhập mặc định |
 | Tô đáp án | Viền quanh lựa chọn khớp chữ cái AI trả về; đổi màu bằng ô màu cạnh công tắc, tự lưu màu đã chọn |
 | Chọn vùng | Nút **Vùng câu hỏi** để chỉ định chính xác khối chứa đề bài |
 | Lịch sử | Lưu riêng qua Tampermonkey, không hiển thị toàn bộ trong bảng; tối đa 200 mục / 32 MB, tự bỏ mục cũ nhất khi đầy |
