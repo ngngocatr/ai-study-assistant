@@ -5,9 +5,10 @@ Chat Completions) và hiện đáp án ngay trên màn hình. Kèm bộ bỏ ch�
 anti-cheat của Wayground.
 
 **Nút và thẻ đáp án không có nền**, kéo thả được, màu chữ tự lấy theo
-theme của trang nên chỉ hiện rõ khi rê chuột vào.
+theme của trang và mặc định hiển thị rõ. Tích **Làm mờ** để giảm độ rõ khi không
+rê chuột; lựa chọn được lưu cho lần sau.
 
-**Phiên bản hiện tại: 1.4.16.** Bảng điều khiển theo theme sáng/tối,
+**Phiên bản hiện tại: 1.4.17.** Bảng điều khiển theo theme sáng/tối,
 hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
 
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)
@@ -26,7 +27,7 @@ hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có �
 | Hiển thị lời giải | Markdown gọn: tiêu đề, chữ đậm/nghiêng, danh sách, bảng cuộn ngang và khối code; áp dụng cả khi xuất PDF |
 | Công thức | Chỉ tải KaTeX 0.19.1 khi có công thức LaTeX; xuất MathML cho trình duyệt hiển thị, không tải bộ font/CSS KaTeX |
 | Chuyển câu | Xóa đáp án/tô sáng cũ ngay khi nhận diện câu mới; đối chiếu câu hỏi, thứ tự lựa chọn và ảnh trước khi hiện kết quả API |
-| Thẻ nổi | Chỉ chữ, không nền, kéo thả, màu theo theme trang, mờ khi rảnh — rê chuột mới rõ |
+| Thẻ nổi | Chỉ chữ, không nền, kéo thả, màu theo theme trang; mặc định rõ, chỉ mờ khi tích **Làm mờ** |
 | Bảng điều khiển | Nền, chữ, nút và ô nhập theo theme trang; bấm ra ngoài để thu gọn; các nút tự động nằm trên đầu |
 | Nhập liệu | Enter trong ô nội dung để phân tích, Shift+Enter để xuống dòng; không gửi khi đang xác nhận IME. Cách ly sự kiện trong panel để phím tắt của trang không chặn nhập liệu |
 | Tô đáp án | Viền quanh lựa chọn khớp chữ cái AI trả về; đổi màu bằng ô màu cạnh công tắc, tự lưu màu đã chọn |
@@ -108,6 +109,7 @@ Ollama (LAN)  http://localhost:11434/v1                llama3.2
 | Bôi đen chữ rồi bấm **AI Study** | Đưa đoạn bôi đen vào ô câu hỏi |
 | Tick **Tự động** | Tự đọc đề và tự hỏi mỗi khi câu đổi |
 | Tick **Tô đáp án** | Tô viền ngay nếu câu hiện tại đã có kết quả tự động; không tự bấm chọn đáp án |
+| Tick **Làm mờ** | Làm mờ chữ **AI Study** và thẻ đáp án khi không rê chuột; bỏ tích để hiển thị rõ ngay. Mặc định không tích, tự lưu lựa chọn |
 | Ô màu cạnh **Tô đáp án** | Đổi màu viền ngay và lưu cho lần sau |
 | **Chỉ đáp án trắc nghiệm** | Mặc định bật; bỏ tích để yêu cầu AI giải thích nhanh trong bảng |
 | **Vùng câu hỏi** | Bấm lên trang để chỉ định khối đề bài (Esc huỷ) |

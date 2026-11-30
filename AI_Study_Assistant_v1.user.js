@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.16
+// @version      1.4.17
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -268,16 +268,16 @@
       .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
       .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
       /* Nút: chỉ chữ, không nền, kéo được */
-      .launch{float:right;text-shadow:0 0 3px var(--ai-halo,rgba(0,0,0,.35));padding:3px 6px!important;font-size:11px!important;line-height:1.2!important;border:0!important;border-radius:4px!important;background:transparent!important;color:var(--ai-btn,#8a8a8a)!important;opacity:.85;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+      .launch{float:right;text-shadow:0 0 3px var(--ai-halo,rgba(0,0,0,.35));padding:3px 6px!important;font-size:11px!important;line-height:1.2!important;border:0!important;border-radius:4px!important;background:transparent!important;color:var(--ai-btn,#8a8a8a)!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
       .launch:hover{opacity:1;color:var(--ai-btn-strong,#333)!important}
       .launch.dragging{cursor:grabbing}
       /* Thẻ đáp án: chỉ chữ, không nền, kéo được */
-      #auto-card{position:fixed;top:14px;right:14px;width:auto;max-width:min(160px,40vw);background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font:12px/1.3 system-ui,sans-serif;opacity:.9;transition:opacity .18s;touch-action:none;user-select:none;-webkit-user-select:none;text-shadow:0 0 3px var(--ai-halo,rgba(0,0,0,.35))}
+      #auto-card{position:fixed;top:14px;right:14px;width:auto;max-width:min(160px,40vw);background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font:12px/1.3 system-ui,sans-serif;opacity:var(--ai-card-opacity,1);transition:opacity .18s;touch-action:none;user-select:none;-webkit-user-select:none;text-shadow:0 0 3px var(--ai-halo,rgba(0,0,0,.35))}
       #auto-card:hover{opacity:1}
       #auto-card.dragging{opacity:1;cursor:grabbing}
       #auto-card .ac-head{display:flex;align-items:center;gap:6px;cursor:grab}
       #auto-card .ac-head strong{flex:1;font-size:10px;font-weight:600;color:var(--ai-ink,#8a8a8a);letter-spacing:.02em;text-transform:uppercase}
-      #auto-card .ac-head button{padding:0 3px;font-size:10px;line-height:1.2;border:0;background:transparent;color:var(--ai-ink,#8a8a8a);opacity:.7}
+      #auto-card .ac-head button{padding:0 3px;font-size:10px;line-height:1.2;border:0;background:transparent;color:var(--ai-ink,#8a8a8a);opacity:var(--ai-card-button-opacity,1)}
       #auto-card .ac-head button:hover{opacity:1;color:var(--ai-ink-strong,#333)}
       #auto-card #ac-body{margin:0;font-size:20px;font-weight:800;letter-spacing:.08em;line-height:1.1;color:var(--ai-ink,#8a8a8a)}
       #auto-card:hover #ac-body{color:var(--ai-ink-strong,#333)}
@@ -291,11 +291,12 @@
       <pre id="ac-body"></pre>
     </div>
     <section class="panel" hidden>
-      <strong>AI Study Assistant v1.4.16</strong>
+      <strong>AI Study Assistant v1.4.17</strong>
       <div class="row" style="margin-top:8px">
         <label class="chk"><input type="checkbox" id="auto"> Tự động</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
         <label class="chk hl-color" title="Đổi màu viền đáp án"><input type="color" id="hl-color" aria-label="Màu viền đáp án" value="#1e9e4a"></label>
+        <label class="chk" title="Làm mờ chữ AI Study và thẻ đáp án khi không rê chuột; bỏ tích để luôn hiển thị rõ."><input type="checkbox" id="dim-floating"> Làm mờ</label>
         <button id="pick" title="Chọn chính xác vùng chứa câu hỏi">Vùng câu hỏi</button>
       </div>
       <small title="Tự đọc và hỏi AI khi đổi câu. Lịch sử lưu tối đa 200 mục / 32 MB; tự bỏ mục cũ nhất khi đầy.">Tự đọc câu hỏi; xuất lịch sử để xem lời giải.</small>
@@ -1529,7 +1530,7 @@
      * PHẦN D — GIAO DIỆN: KÉO THẢ + MÀU THEO THEME TRANG
      * ========================================================== */
     const UI_KEY = 'ui';
-    const uiCfg = Object.assign({ launch: null, card: null }, get(UI_KEY, {}));
+    const uiCfg = Object.assign({ launch: null, card: null, dim: false }, get(UI_KEY, {}));
     const saveUi = () => put(UI_KEY, uiCfg);
 
     const viewport = () => ({
@@ -1682,15 +1683,16 @@
       }
       if (!bg) bg = bgOf(document.body) || bgOf(document.documentElement);
       if (!bg) bg = { r: 255, g: 255, b: 255, a: 1 };
-      // Rảnh: lệch ~28% + alpha 0.42 -> rất kín. Rê chuột: lệch ~66% + alpha 1 -> đọc rõ.
-      // Nền tối cần alpha thấp hơn chút để không thành đốm sáng lộ liễu.
+      // Chỉ giảm tương phản và độ đục khi người dùng bật Làm mờ.
       const dark = luminance(bg) < 0.5;
       const idleAlpha = dark ? 0.32 : 0.46;
-      // Hover phải đọc rõ: kéo gần hẳn về phía tương phản (0.88).
-      host.style.setProperty('--ai-ink', inkFrom(bg, 0.28, idleAlpha));
+      host.style.setProperty('--ai-ink', inkFrom(bg, uiCfg.dim ? 0.28 : 0.88, uiCfg.dim ? idleAlpha : 1));
       host.style.setProperty('--ai-ink-strong', inkFrom(bg, 0.88, 1));
-      host.style.setProperty('--ai-btn', inkFrom(bg, 0.24, idleAlpha));
+      host.style.setProperty('--ai-btn', inkFrom(bg, uiCfg.dim ? 0.24 : 0.84, uiCfg.dim ? idleAlpha : 1));
       host.style.setProperty('--ai-btn-strong', inkFrom(bg, 0.84, 1));
+      host.style.setProperty('--ai-launch-opacity', uiCfg.dim ? '0.85' : '1');
+      host.style.setProperty('--ai-card-opacity', uiCfg.dim ? '0.9' : '1');
+      host.style.setProperty('--ai-card-button-opacity', uiCfg.dim ? '0.7' : '1');
       host.style.setProperty('--ai-halo', dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)');
 
       // Panel dùng màu đục, tương phản rõ; không dùng màu chữ mờ của thẻ nổi.
@@ -1715,6 +1717,12 @@
     makeDraggable(launchBtn, 'launch');
     makeDraggable(card, 'card', { ignore: '.ac-head button' });
 
+    $('dim-floating').checked = !!uiCfg.dim;
+    $('dim-floating').onchange = () => {
+      uiCfg.dim = $('dim-floating').checked;
+      saveUi();
+      applyTheme();
+    };
     applyTheme();
     scheduleTheme();
 
