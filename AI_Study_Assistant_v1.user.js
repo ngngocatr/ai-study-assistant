@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.15
+// @version      1.4.16
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -26,11 +26,15 @@
   // Trong sandbox của Tampermonkey, mọi thứ phải thao tác trên object của PAGE.
   const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
 
+  let handlePanelKey = null;
   // Đăng ký ở document-start để phím tắt của trang không chặn nhập trong panel.
   for (const type of ['keydown', 'keypress', 'keyup', 'beforeinput']) {
     W.addEventListener(type, (event) => {
       const host = document.getElementById('__ai_study_host__');
-      if (host && event.composedPath().includes(host)) event.stopImmediatePropagation();
+      if (host && event.composedPath().includes(host)) {
+        if (handlePanelKey) handlePanelKey(event);
+        event.stopImmediatePropagation();
+      }
     }, true);
   }
 
@@ -287,7 +291,7 @@
       <pre id="ac-body"></pre>
     </div>
     <section class="panel" hidden>
-      <strong>AI Study Assistant v1.4.15</strong>
+      <strong>AI Study Assistant v1.4.16</strong>
       <div class="row" style="margin-top:8px">
         <label class="chk"><input type="checkbox" id="auto"> Tự động</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
@@ -314,6 +318,7 @@
       </div>
       <label>Nội dung luyện tập</label>
       <textarea id="question" placeholder="Dán câu hỏi hoặc ảnh chụp màn hình tại đây (Ctrl+V)"></textarea>
+      <small>Enter để phân tích; Shift+Enter để xuống dòng.</small>
       <small title="Khi phân tích, ảnh gửi đến API đã cấu hình và lưu trên máy cùng lời giải để xuất lịch sử. Cần model hỗ trợ ảnh.">Win+Shift+S → Ctrl+V. Tối đa 3 ảnh, 6 MB/ảnh.</small>
       <div id="attachments" aria-label="Ảnh đính kèm" aria-live="polite"></div>
       <div class="row">
@@ -686,6 +691,14 @@
         busy = false;
         $('ask').disabled = false;
       }
+    };
+
+    // Sự kiện bị chặn ở window nên xử lý phím trong cùng capture handler.
+    handlePanelKey = (event) => {
+      if (event.type !== 'keydown' || root.activeElement !== $('question') || event.key !== 'Enter' ||
+          event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      if (!event.repeat) $('ask').click();
     };
 
     $('clear').onclick = () => {
