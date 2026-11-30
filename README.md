@@ -7,7 +7,7 @@ anti-cheat của Wayground.
 **Nút và thẻ đáp án không có nền**, kéo thả được, màu chữ tự lấy theo
 theme của trang nên chỉ hiện rõ khi rê chuột vào.
 
-**Phiên bản hiện tại: 1.4.12.** Bảng điều khiển theo theme sáng/tối,
+**Phiên bản hiện tại: 1.4.13.** Bảng điều khiển theo theme sáng/tối,
 hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
 
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)
@@ -22,7 +22,7 @@ hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có �
 | Đọc câu hỏi | Bắt câu hỏi trên trang, tự cập nhật khi chuyển câu (kể cả trang một-trang SPA) |
 | Đọc ảnh | Chỉ lấy tối đa 3 ảnh trong khối câu hỏi/lựa chọn; không mở rộng quét toàn trang, bỏ header/footer và ảnh trang trí nhận diện được |
 | Dán ảnh | Dán ảnh bằng Ctrl+V, xem trước và xóa từng ảnh; tối đa 3 ảnh, 6 MB/ảnh; cần model hỗ trợ vision |
-| Trả lời | Giao diện chỉ hiện `B`, `A, C` hoặc `?` khi không xác định được; lời giải đầy đủ chỉ lưu vào lịch sử |
+| Chế độ trả lời | Mặc định tích **Chỉ đáp án trắc nghiệm**: hiện `B`, `A, C` hoặc `?`; bỏ tích để hiện giải thích đầy đủ trong bảng, hỗ trợ cả câu tự luận |
 | Chuyển câu | Xóa đáp án/tô sáng cũ ngay khi nhận diện câu mới; đối chiếu câu hỏi, thứ tự lựa chọn và ảnh trước khi hiện kết quả API |
 | Thẻ nổi | Chỉ chữ, không nền, kéo thả, màu theo theme trang, mờ khi rảnh — rê chuột mới rõ |
 | Bảng điều khiển | Nền, chữ, nút và ô nhập theo theme trang; bấm ra ngoài để thu gọn; các nút tự động nằm trên đầu |
@@ -106,6 +106,7 @@ Ollama (LAN)  http://localhost:11434/v1                llama3.2
 | Tick **Tự động** | Tự đọc đề và tự hỏi mỗi khi câu đổi |
 | Tick **Tô đáp án** | Tô viền ngay nếu câu hiện tại đã có kết quả tự động; không tự bấm chọn đáp án |
 | Ô màu cạnh **Tô đáp án** | Đổi màu viền ngay và lưu cho lần sau |
+| **Chỉ đáp án trắc nghiệm** | Mặc định bật; bỏ tích để yêu cầu AI giải thích đầy đủ trong bảng |
 | **Vùng câu hỏi** | Bấm lên trang để chỉ định khối đề bài (Esc huỷ) |
 | **Chép** trên thẻ | Chép đáp án gọn vào clipboard |
 | Dán ảnh vào ô nội dung | Xem trước ảnh, bấm **Phân tích** để gửi AI |
@@ -114,6 +115,15 @@ Ollama (LAN)  http://localhost:11434/v1                llama3.2
 | **Xóa lịch sử** | Xóa lịch sử đã lưu sau khi xác nhận |
 
 Menu Tampermonkey cũng có: **AI Study: cấu hình** và **AI Study: bật/tắt tự động**.
+
+### Hai chế độ trả lời
+
+- **Tích Chỉ đáp án trắc nghiệm** (mặc định): bảng và thẻ nổi chỉ hiện chữ cái đáp án. Lời giải vẫn được lưu để xuất PDF/JSON.
+- **Bỏ tích**: AI giải thích đầy đủ từng bước trong bảng, hỗ trợ cả câu hỏi tự luận không có lựa chọn A–D. Khi dùng tự động, thẻ nổi vẫn là phần tóm tắt; mở bảng để đọc lời giải.
+
+Lựa chọn chế độ được lưu cho lần sau. Đổi chế độ không dùng lẫn cache hoặc
+kết quả đang chờ của chế độ trước. Với câu hỏi nhập thủ công, bấm **Phân tích**
+sau khi chọn chế độ; nếu bật **Tự động**, script hỏi lại câu hiện tại theo chế độ mới.
 
 ### Phân tích ảnh chụp màn hình
 
