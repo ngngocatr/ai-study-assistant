@@ -7,7 +7,7 @@ anti-cheat của Wayground.
 **Nút và thẻ đáp án không có nền**, kéo thả được, màu chữ tự lấy theo
 theme của trang nên chỉ hiện rõ khi rê chuột vào.
 
-**Phiên bản hiện tại: 1.4.13.** Bảng điều khiển theo theme sáng/tối,
+**Phiên bản hiện tại: 1.4.14.** Bảng điều khiển theo theme sáng/tối,
 hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
 
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)
@@ -23,6 +23,8 @@ hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có �
 | Đọc ảnh | Chỉ lấy tối đa 3 ảnh trong khối câu hỏi/lựa chọn; không mở rộng quét toàn trang, bỏ header/footer và ảnh trang trí nhận diện được |
 | Dán ảnh | Dán ảnh bằng Ctrl+V, xem trước và xóa từng ảnh; tối đa 3 ảnh, 6 MB/ảnh; cần model hỗ trợ vision |
 | Chế độ trả lời | Mặc định tích **Chỉ đáp án trắc nghiệm**: hiện `B`, `A, C` hoặc `?`; bỏ tích để hiện giải thích đầy đủ trong bảng, hỗ trợ cả câu tự luận |
+| Hiển thị lời giải | Markdown gọn: tiêu đề, chữ đậm/nghiêng, danh sách, bảng cuộn ngang và khối code; áp dụng cả khi xuất PDF |
+| Công thức | Chỉ tải KaTeX 0.19.1 khi có công thức LaTeX; xuất MathML cho trình duyệt hiển thị, không tải bộ font/CSS KaTeX |
 | Chuyển câu | Xóa đáp án/tô sáng cũ ngay khi nhận diện câu mới; đối chiếu câu hỏi, thứ tự lựa chọn và ảnh trước khi hiện kết quả API |
 | Thẻ nổi | Chỉ chữ, không nền, kéo thả, màu theo theme trang, mờ khi rảnh — rê chuột mới rõ |
 | Bảng điều khiển | Nền, chữ, nút và ô nhập theo theme trang; bấm ra ngoài để thu gọn; các nút tự động nằm trên đầu |
@@ -33,6 +35,7 @@ hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có �
 | Xuất PDF | Câu hỏi, lựa chọn A–D xuống dòng, đáp án, lời giải và ảnh hiển thị trực tiếp; không chèn URL nguồn hoặc thời gian từng câu |
 | Xuất JSON | Sao lưu dữ liệu lịch sử, gồm lời giải và ảnh dạng base64 |
 | Chống gọi trùng | Cache theo nội dung câu + lựa chọn + ảnh; giãn cách 2,5 giây; tối đa 15 lần/phút |
+| Tiết kiệm tài nguyên | Lọc thay đổi theo vùng câu hỏi, gom mutation trong 80 ms, kiểm tra dự phòng mỗi 5 giây; ngừng observer/dò tự động khi tắt chế độ hoặc ẩn tab |
 | Wayground | Bỏ cảnh báo thoát fullscreen, chặn request `playerinfraction` / `_anserver` / `sentry` |
 | Sao chép | Cho phép bôi đen, Ctrl+C và menu chuột phải trên Wayground |
 
@@ -125,6 +128,22 @@ Lựa chọn chế độ được lưu cho lần sau. Đổi chế độ không 
 kết quả đang chờ của chế độ trước. Với câu hỏi nhập thủ công, bấm **Phân tích**
 sau khi chọn chế độ; nếu bật **Tự động**, script hỏi lại câu hiện tại theo chế độ mới.
 
+Lời giải đầy đủ được hiển thị thành tiêu đề, danh sách, bảng và khối code
+thay vì chuỗi Markdown thô. Bảng lời giải tự rộng hơn trên PC và vẫn vừa màn
+hình điện thoại. Bảng dữ liệu hoặc code dài có thể cuộn ngang.
+
+Markdown thông thường không cần tải thư viện ngoài. Công thức có dấu phân cách
+`$...$`, `$$...$$`, `\(...\)` hoặc `\[...\]` mới tải KaTeX từ jsDelivr,
+với phiên bản và mã kiểm tra SRI cố định. Chỉ mã thư viện được tải; nội dung
+lời giải không được gửi đến CDN. Công thức được chuyển sang MathML, không tải
+thêm bộ font hoặc stylesheet. Nếu CDN/CSP chặn thư viện hoặc công thức không
+hỗ trợ, script giữ nguyên công thức gốc để vẫn đọc được.
+
+Script chỉ hỗ trợ nhóm cú pháp Markdown thông dụng, không phải toàn bộ CommonMark.
+HTML từ AI không được thực thi; ảnh/iframe trong Markdown không tự tải.
+Nội dung gốc vẫn được lưu trong JSON. Khi xuất PDF, lời giải cũng được định dạng
+và công thức được xử lý trước khi mở hộp thoại in.
+
 ### Phân tích ảnh chụp màn hình
 
 1. Trên Windows, nhấn **Win+Shift+S** và chụp vùng câu hỏi.
@@ -163,6 +182,7 @@ nếu nội dung câu hỏi hoặc ảnh có thông tin cá nhân.
 - **Trang chặn CSP mạnh**: vẫn chạy vì panel nằm trong closed shadow root, nhưng có thể bị chặn ở vài site.
 - **Đổi theme bằng biến CSS không phát mutation**: màu chữ làm mới chậm nhất 4 giây.
 - **Nền là ảnh/gradient**: lấy màu khối cha gần nhất có `background-color`, có thể lệch tông.
+- **Công thức toán**: cần trình duyệt hỗ trợ MathML và tải được thư viện KaTeX; nếu không, công thức giữ dạng LaTeX gốc.
 
 ---
 

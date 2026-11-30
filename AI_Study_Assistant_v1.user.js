@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.13
+// @version      1.4.14
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -228,6 +228,28 @@
     document.body.appendChild(host);
 
     const root = host.attachShadow({ mode: 'closed' });
+    const markdownCss = `
+      .ai-markdown{line-height:1.75;overflow-wrap:anywhere;font-size:14px;user-select:text;-webkit-user-select:text}
+      .ai-markdown>:first-child{margin-top:0}.ai-markdown>:last-child{margin-bottom:0}
+      .ai-markdown p{margin:10px 0;white-space:pre-wrap}
+      .ai-markdown h1,.ai-markdown h2,.ai-markdown h3,.ai-markdown h4{line-height:1.35;margin:20px 0 8px;font-weight:750}
+      .ai-markdown h1{font-size:1.35em}.ai-markdown h2{font-size:1.2em}.ai-markdown h3,.ai-markdown h4{font-size:1.05em}
+      .ai-markdown h1,.ai-markdown h2{padding-bottom:6px;border-bottom:1px solid var(--ai-panel-border,#ddd)}
+      .ai-markdown ul,.ai-markdown ol{padding-left:24px;margin:10px 0}.ai-markdown li{margin:5px 0}
+      .ai-markdown code{font: .9em/1.5 ui-monospace,Consolas,monospace;background:var(--ai-panel-surface,#f3f4f6);padding:2px 5px;border-radius:4px}
+      .ai-markdown pre{overflow:auto;padding:12px;border:1px solid var(--ai-panel-border,#ddd);border-radius:8px;white-space:pre;font:13px/1.6 ui-monospace,Consolas,monospace}
+      .ai-markdown pre code{padding:0;background:none;white-space:pre}
+      .ai-markdown blockquote{margin:12px 0;padding:4px 12px;border-left:3px solid var(--ai-panel-border,#aaa);background:var(--ai-panel-surface,#f5f5f5)}
+      .ai-markdown .table-scroll{overflow-x:auto;margin:12px 0}.ai-markdown table{width:100%;border-collapse:collapse;font-size:.93em}
+      .ai-markdown th,.ai-markdown td{padding:8px 10px;border:1px solid var(--ai-panel-border,#ddd);text-align:left;vertical-align:top}
+      .ai-markdown th{background:var(--ai-panel-surface,#f3f4f6);font-weight:700}
+      .ai-markdown a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+      .ai-markdown hr{border:0;border-top:1px solid var(--ai-panel-border,#ddd);margin:18px 0}
+      .ai-markdown .math-display{display:block;overflow-x:auto;padding:12px 0;text-align:center}
+      .ai-markdown math{font-size:1.1em}.ai-markdown .math-source{font-family:ui-monospace,Consolas,monospace}
+      .panel.has-explanation{width:min(560px,calc(100vw - 32px))}
+      @media print{.ai-markdown .table-scroll,.ai-markdown pre{overflow:visible}.ai-markdown pre{white-space:pre-wrap}.ai-markdown h1,.ai-markdown h2,.ai-markdown h3{break-after:avoid}}
+    `;
     root.innerHTML = `<style>
       *{box-sizing:border-box} button,input,textarea{font:inherit} button{cursor:pointer;padding:8px 12px;border:1px solid #bbb;border-radius:7px;background:#fff;color:#182233} button.primary{background:#185abd;color:white;border:0} button:disabled{opacity:.5} .panel{width:min(360px,calc(100vw - 32px));max-height:75vh;overflow:auto;background:#fff;color:#182233;border:1px solid #ccc;border-radius:12px;padding:14px;box-shadow:0 6px 28px #0004;font:14px/1.5 system-ui,sans-serif;margin-bottom:8px} [hidden]{display:none!important} label{display:block;margin-top:8px} input,textarea{width:100%;padding:8px;border:1px solid #bbb;border-radius:6px;color:#182233;background:#fff} textarea{min-height:90px;resize:vertical} pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0 0} #auto-card pre{margin:1px 0 0} .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} small{color:#555}
       .panel{background:var(--ai-panel-bg,#fff);color:var(--ai-panel-text,#182233);border-color:var(--ai-panel-border,#ccc);color-scheme:var(--ai-panel-scheme,light)}
@@ -255,6 +277,7 @@
       #auto-card .ac-head button:hover{opacity:1;color:var(--ai-ink-strong,#333)}
       #auto-card #ac-body{margin:0;font-size:20px;font-weight:800;letter-spacing:.08em;line-height:1.1;color:var(--ai-ink,#8a8a8a)}
       #auto-card:hover #ac-body{color:var(--ai-ink-strong,#333)}
+      ${markdownCss}
     </style>
     <div id="auto-card" hidden>
       <div class="ac-head"><strong id="ac-title">Đáp án</strong>
@@ -264,7 +287,7 @@
       <pre id="ac-body"></pre>
     </div>
     <section class="panel" hidden>
-      <strong>AI Study Assistant v1.4.13</strong>
+      <strong>AI Study Assistant v1.4.14</strong>
       <div class="row" style="margin-top:8px">
         <label class="chk"><input type="checkbox" id="auto"> Tự động</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
@@ -297,7 +320,7 @@
         <button class="primary" id="ask">Phân tích</button>
         <button id="clear">Xóa lịch sử</button>
       </div>
-      <pre id="result" aria-live="polite"></pre>
+      <div id="result" aria-live="polite"></div>
     </section>
     <button class="primary launch" id="launch">AI Study</button>`;
 
@@ -307,6 +330,143 @@
     let pastingImages = false;
     let answerOnly = get('answerOnly', true) !== false;
     let modeVersion = 0;
+
+    let mathLibrary = null;
+    const loadMath = () => {
+      if (mathLibrary) return mathLibrary;
+      mathLibrary = new Promise((resolve) => {
+        const previous = Object.getOwnPropertyDescriptor(W, 'katex');
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js';
+        script.integrity = 'sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE';
+        script.crossOrigin = 'anonymous';
+        script.async = true;
+        const timer = setTimeout(() => { script.remove(); resolve(null); }, 10000);
+        script.onload = () => {
+          clearTimeout(timer);
+          const library = W.katex || null;
+          try {
+            if (previous) Object.defineProperty(W, 'katex', previous);
+            else delete W.katex;
+          } catch (error) { /* Không thay đổi cấu hình global của trang nếu bị khóa. */ }
+          resolve(library);
+        };
+        script.onerror = () => { clearTimeout(timer); script.remove(); resolve(null); };
+        (document.head || document.documentElement).appendChild(script);
+      });
+      return mathLibrary;
+    };
+
+    // Chỉ tạo các thẻ đã biết từ văn bản; không chèn HTML do AI trả về.
+    const renderMarkdown = (target, source) => {
+      const doc = target.ownerDocument;
+      const fragment = doc.createDocumentFragment();
+      const mathNodes = [];
+      const make = (tag, parent, text) => {
+        const el = doc.createElement(tag);
+        if (text != null) el.textContent = text;
+        parent.appendChild(el);
+        return el;
+      };
+      const inline = (parent, text, depth = 0) => {
+        if (depth > 4) { parent.appendChild(doc.createTextNode(text)); return; }
+        const tokens = /(`[^`\n]+`|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([^\n]+?\\\)|\$[^\n$]+?\$|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|_[^_\n]+_|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
+        let previous = 0;
+        for (const match of text.matchAll(tokens)) {
+          parent.appendChild(doc.createTextNode(text.slice(previous, match.index)));
+          const token = match[0];
+          if (token.startsWith('`')) make('code', parent, token.slice(1, -1));
+          else if (token.startsWith('$') || token.startsWith('\\[') || token.startsWith('\\(')) {
+            const display = token.startsWith('$$') || token.startsWith('\\[');
+            const count = token.startsWith('\\') || display ? 2 : 1;
+            const tex = token.slice(count, -count);
+            const el = make('span', parent, token);
+            el.className = 'math-source' + (display ? ' math-display' : '');
+            if (tex.length <= 3000 && mathNodes.length < 60) mathNodes.push({ el, tex, display });
+          } else if (token.startsWith('[')) {
+            const link = token.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+            const el = make('a', parent, link[1]);
+            el.href = link[2]; el.target = '_blank'; el.rel = 'noopener noreferrer';
+          } else {
+            const bold = token.startsWith('**') || token.startsWith('__');
+            inline(make(bold ? 'strong' : 'em', parent), token.slice(bold ? 2 : 1, bold ? -2 : -1), depth + 1);
+          }
+          previous = match.index + token.length;
+        }
+        parent.appendChild(doc.createTextNode(text.slice(previous)));
+      };
+      const lines = String(source || '').slice(0, 100000).replace(/\r\n?/g, '\n').split('\n');
+      const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').slice(0, 16).map((cell) => cell.trim());
+      const tableAt = (index) => index + 1 < lines.length && lines[index].includes('|') && cells(lines[index + 1]).length > 1 && cells(lines[index + 1]).every((cell) => /^:?-{3,}:?$/.test(cell));
+      const blockAt = (index) => /^(?:\s*```|#{1,4}\s|\s*>|\s*[-*+]\s|\s*\d+[.)]\s|\s*(?:---+|\*\*\*+)\s*$)/.test(lines[index]) || tableAt(index);
+      for (let i = 0; i < lines.length;) {
+        const line = lines[i];
+        if (!line.trim()) { i++; continue; }
+        if (/^\s*```/.test(line)) {
+          const code = [];
+          for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) code.push(lines[i]);
+          make('code', make('pre', fragment), code.join('\n'));
+          if (i < lines.length) i++;
+        } else if (tableAt(i)) {
+          const table = make('table', make('div', fragment));
+          table.parentElement.className = 'table-scroll';
+          const heading = make('tr', make('thead', table));
+          cells(line).forEach((cell) => inline(make('th', heading), cell));
+          const body = make('tbody', table);
+          for (i += 2; i < lines.length && lines[i].includes('|') && lines[i].trim(); i++) {
+            const row = make('tr', body);
+            cells(lines[i]).forEach((cell) => inline(make('td', row), cell));
+          }
+        } else if (/^#{1,4}\s+\S/.test(line)) {
+          const heading = line.match(/^(#{1,4})\s+(.+)$/);
+          inline(make('h' + heading[1].length, fragment), heading[2]); i++;
+        } else if (/^\s*(?:---+|\*\*\*+)\s*$/.test(line)) {
+          make('hr', fragment); i++;
+        } else if (/^\s*>/.test(line)) {
+          const quote = [];
+          while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ''));
+          inline(make('blockquote', fragment), quote.join('\n'));
+        } else if (/^\s*(?:[-*+]|\d+[.)])\s+\S/.test(line)) {
+          const ordered = /^\s*\d/.test(line);
+          const list = make(ordered ? 'ol' : 'ul', fragment);
+          const pattern = ordered ? /^\s*\d+[.)]\s+(.+)$/ : /^\s*[-*+]\s+(.+)$/;
+          while (i < lines.length && pattern.test(lines[i])) inline(make('li', list), lines[i++].match(pattern)[1]);
+        } else {
+          const paragraph = [line];
+          for (i++; i < lines.length && lines[i].trim() && !blockAt(i); i++) paragraph.push(lines[i]);
+          inline(make('p', fragment), paragraph.join('\n'));
+        }
+      }
+      target.classList.add('ai-markdown');
+      target.replaceChildren(fragment);
+      if (!mathNodes.length) return Promise.resolve();
+      return loadMath().then((katex) => {
+        if (!katex) return;
+        const tags = new Set('math semantics annotation mrow mi mn mo mtext mfrac msqrt mroot msup msub msubsup mtable mtr mtd mover munder munderover mspace mstyle mpadded menclose mphantom'.split(' '));
+        const attributes = new Set('display mathvariant stretchy fence separator form lspace rspace accent accentunder columnalign rowalign columnspacing rowspacing columnspan rowspan linethickness notation width height depth voffset encoding displaystyle scriptlevel'.split(' '));
+        const copyMath = (node) => {
+          if (node.nodeType === 3) return doc.createTextNode(node.textContent);
+          if (node.nodeType !== 1 || !tags.has(node.localName)) return doc.createTextNode('');
+          const el = doc.createElementNS('http://www.w3.org/1998/Math/MathML', node.localName);
+          for (const attr of node.attributes) if (attributes.has(attr.name)) el.setAttribute(attr.name, attr.value);
+          for (const child of node.childNodes) el.appendChild(copyMath(child));
+          return el;
+        };
+        for (const { el, tex, display } of mathNodes) {
+          if (!el.isConnected) continue;
+          try {
+            const markup = katex.renderToString(tex, { output: 'mathml', displayMode: display, trust: false, throwOnError: true, maxExpand: 1000, maxSize: 10, strict: 'ignore' });
+            const parsed = new W.DOMParser().parseFromString(markup, 'application/xml').querySelector('math');
+            if (parsed) { el.replaceChildren(copyMath(parsed)); el.classList.remove('math-source'); }
+          } catch (error) { /* Giữ công thức gốc nếu cú pháp không hỗ trợ. */ }
+        }
+      }).catch(() => {});
+    };
+
+    const showExplanation = (answer) => {
+      panel.classList.add('has-explanation');
+      renderMarkdown($('result'), answer);
+    };
 
     const renderAttachments = () => {
       $('attachments').replaceChildren();
@@ -513,7 +673,10 @@
       try {
         const content = images.length ? buildPrompt(q || 'Phân tích và giải câu hỏi trong ảnh đính kèm.', [], images, onlyAnswers) : q;
         const answer = await request(c, content, onlyAnswers ? undefined : 2500, onlyAnswers);
-        if (version === modeVersion) $('result').textContent = onlyAnswers ? compactAnswer(answer) : answer;
+        if (version === modeVersion) {
+          if (onlyAnswers) $('result').textContent = compactAnswer(answer);
+          else showExplanation(answer);
+        }
         saveHistory(q || '[Câu hỏi trong ảnh đính kèm]', answer, images, [], onlyAnswers);
         manualImages = [];
         renderAttachments();
@@ -580,6 +743,7 @@
         button{padding:8px 14px;font:inherit;cursor:pointer}
         @media print{body{max-width:none;margin:0;padding:0;font-size:11pt}.toolbar{display:none}h1,h2{break-after:avoid}article{box-shadow:none}}
       `, doc.head);
+      add('style', markdownCss, doc.head);
       const toolbar = add('div');
       toolbar.className = 'toolbar';
       const print = add('button', 'In / Lưu PDF', toolbar);
@@ -623,7 +787,7 @@
         const shortAnswer = entry.shortAnswer || compactAnswer(entry.answer, choices);
         if (entry.mode !== 'explanation' || shortAnswer !== '?') add('p', 'Đáp án: ' + shortAnswer, section).className = 'answer';
         add('h3', 'Lời giải đã lưu', section);
-        add('p', entry.answer || '[Không có lời giải]', section);
+        imageReady.push(renderMarkdown(add('div', null, section), entry.answer || '[Không có lời giải]').then(() => true));
       });
       let timer;
       try {
@@ -677,6 +841,7 @@
     let highlighted = [];
     let pickMode = false;
     let pendingFound = null;
+    let questionRoot = null;
 
     const text = (el) => {
       if (!el) return '';
@@ -983,6 +1148,8 @@
 
     const observeQuestion = () => {
       const found = readQuestion();
+      questionRoot = found ? found.el.parentElement || found.el : null;
+      while (questionRoot && (found.options || []).some((option) => !questionRoot.contains(option.el))) questionRoot = questionRoot.parentElement;
       const current = found ? found.signature : '';
       if (current !== lastSig) {
         lastSig = current;
@@ -996,7 +1163,7 @@
       return found;
     };
 
-    const isCurrentQuestion = (s) => autoCfg.enabled && lastSig === s && readQuestion()?.signature === s;
+    const isCurrentQuestion = (s) => autoCfg.enabled && !document.hidden && lastSig === s && readQuestion()?.signature === s;
 
     // Tải ảnh thành data URL (GM_xmlhttpRequest để không vướng CORS).
     const imageToDataUrl = (url) => new Promise((resolve) => {
@@ -1067,7 +1234,7 @@
 
     const showAutoAnswer = (title, answer, options) => {
       showCard(title, compactAnswer(answer, options));
-      if (!answerOnly) $('result').textContent = answer;
+      if (!answerOnly) showExplanation(answer);
     };
 
     $('ac-close').onclick = hideCard;
@@ -1212,7 +1379,7 @@
 
     const tick = async () => {
       scheduled = false;
-      if (!autoCfg.enabled) return;
+      if (!autoCfg.enabled || document.hidden) return;
       let found = null;
       try { found = observeQuestion(); } catch (e) { found = null; }
       if (!found || !found.text) return;
@@ -1229,7 +1396,7 @@
     };
 
     const schedule = (delay) => {
-      if (scheduled || !autoCfg.enabled) return;
+      if (scheduled || !autoCfg.enabled || document.hidden) return;
       scheduled = true;
       setTimeout(() => { tick(); }, typeof delay === 'number' ? delay : 400);
     };
@@ -1302,6 +1469,7 @@
     $('auto').onchange = () => {
       autoCfg.enabled = $('auto').checked;
       saveAuto();
+      updateWatch();
       if (autoCfg.enabled) {
         lastSig = '';
         askedSig = '';
@@ -1332,6 +1500,7 @@
     $('answer-only').checked = answerOnly;
     $('answer-only').onchange = () => {
       answerOnly = $('answer-only').checked;
+      panel.classList.toggle('has-explanation', !answerOnly);
       modeVersion++;
       put('answerOnly', answerOnly);
       $('result').textContent = answerOnly ? 'Chế độ: chỉ đáp án trắc nghiệm.' : 'Chế độ: giải thích đầy đủ.';
@@ -1522,7 +1691,7 @@
     };
 
     const scheduleTheme = () => {
-      if (themeTimer) return;
+      if (themeTimer || document.hidden) return;
       themeTimer = setTimeout(() => { themeTimer = null; applyTheme(); }, 250);
     };
 
@@ -1558,23 +1727,51 @@
     } catch (e) { /* ignore */ }
     setInterval(scheduleTheme, 4000);
 
-    // --- Theo dõi thay đổi trang ---
-    const startWatch = () => {
-      if (!W.MutationObserver) return;
-      try {
-        new W.MutationObserver((mutations) => {
-          if (!autoCfg.enabled || !mutations.some((mutation) => !isOurs(mutation.target))) return;
-          observeQuestion();
-          schedule();
-        }).observe(document.body, {
-          childList: true, subtree: true, characterData: true,
-          attributes: true, attributeFilter: ['src', 'srcset', 'style', 'class', 'hidden', 'aria-hidden']
-        });
-      } catch (e) { /* ignore */ }
-      // Lưới an toàn: kiểm tra định kỳ (SPA có thể không phát mutation ở body)
-      setInterval(() => { if (autoCfg.enabled) { observeQuestion(); schedule(); } }, 1500);
+    // Lọc theo vùng câu hỏi và gom các mutation trước khi quét lại DOM.
+    let watchTimer = null;
+    let watchPoll = null;
+    const pageObserver = W.MutationObserver ? new W.MutationObserver((mutations) => {
+      if (!autoCfg.enabled || document.hidden || watchTimer) return;
+      const relevant = mutations.some(({ target }) => {
+        if (isOurs(target)) return false;
+        if (!questionRoot || !questionRoot.isConnected) return true;
+        const node = target.nodeType === 1 ? target : target.parentElement;
+        return node && (questionRoot.contains(node) || node.contains(questionRoot));
+      });
+      if (!relevant) return;
+      watchTimer = setTimeout(() => {
+        watchTimer = null;
+        if (!autoCfg.enabled || document.hidden) return;
+        observeQuestion();
+        schedule();
+      }, 80);
+    }) : null;
+
+    const updateWatch = () => {
+      if (pageObserver) pageObserver.disconnect();
+      clearTimeout(watchTimer); watchTimer = null;
+      clearInterval(watchPoll); watchPoll = null;
+      if (!autoCfg.enabled || document.hidden) return;
+      if (pageObserver) pageObserver.observe(document.body, {
+        childList: true, subtree: true, characterData: true,
+        attributes: true, attributeFilter: ['src', 'srcset', 'style', 'class', 'hidden', 'aria-hidden']
+      });
+      // Kiểm tra dự phòng cho SPA, không quét liên tục mỗi 1,5 giây.
+      watchPoll = setInterval(() => { observeQuestion(); schedule(); }, 5000);
     };
-    startWatch();
+    document.addEventListener('visibilitychange', () => {
+      updateWatch();
+      if (document.hidden) {
+        pendingFound = null;
+        hideCard();
+        clearHighlight();
+      } else {
+        askedSig = '';
+        if (autoCfg.enabled) { observeQuestion(); schedule(); }
+        scheduleTheme();
+      }
+    });
+    updateWatch();
 
     if (autoCfg.enabled) schedule();
   }
