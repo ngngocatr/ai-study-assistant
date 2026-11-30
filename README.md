@@ -8,7 +8,7 @@ anti-cheat của Wayground.
 theme của trang và mặc định hiển thị rõ. Tích **Làm mờ** để giảm độ rõ khi không
 rê chuột; lựa chọn được lưu cho lần sau.
 
-**Phiên bản hiện tại: 1.4.17.** Bảng điều khiển theo theme sáng/tối,
+**Phiên bản hiện tại: 1.4.18.** Bảng điều khiển theo theme sáng/tối,
 hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
 
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)
@@ -20,7 +20,7 @@ hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có �
 
 | Nhóm | Chi tiết |
 |---|---|
-| Đọc câu hỏi | Bắt câu hỏi trên trang, tự cập nhật khi chuyển câu (kể cả trang một-trang SPA) |
+| Đọc câu hỏi | Chỉ tự đọc và gửi câu hỏi trên hostname đã bật **Tự động trên web này**; tự cập nhật khi chuyển câu (kể cả trang một-trang SPA) |
 | Đọc ảnh | Chỉ lấy tối đa 3 ảnh trong khối câu hỏi/lựa chọn; không mở rộng quét toàn trang, bỏ header/footer và ảnh trang trí nhận diện được |
 | Dán ảnh | Dán ảnh bằng Ctrl+V, xem trước và xóa từng ảnh; tối đa 3 ảnh, 6 MB/ảnh; cần model hỗ trợ vision |
 | Chế độ trả lời | Mặc định tích **Chỉ đáp án trắc nghiệm**: hiện `B`, `A, C` hoặc `?`; bỏ tích để giải thích nhanh trong bảng, hỗ trợ cả câu tự luận; giải chi tiết khi yêu cầu |
@@ -107,7 +107,7 @@ Ollama (LAN)  http://localhost:11434/v1                llama3.2
 | Bấm/chạm ngoài bảng | Thu gọn bảng, giữ nguyên nội dung đang nhập |
 | Giữ và kéo nút / thẻ | Đổi vị trí, lưu lại cho lần sau |
 | Bôi đen chữ rồi bấm **AI Study** | Đưa đoạn bôi đen vào ô câu hỏi |
-| Tick **Tự động** | Tự đọc đề và tự hỏi mỗi khi câu đổi |
+| Tick **Tự động trên web này** | Cho phép tự đọc đề và gửi câu hỏi trên hostname hiện tại; website khác vẫn tắt cho đến khi được bật riêng |
 | Tick **Tô đáp án** | Tô viền ngay nếu câu hiện tại đã có kết quả tự động; không tự bấm chọn đáp án |
 | Tick **Làm mờ** | Làm mờ chữ **AI Study** và thẻ đáp án khi không rê chuột; bỏ tích để hiển thị rõ ngay. Mặc định không tích, tự lưu lựa chọn |
 | Ô màu cạnh **Tô đáp án** | Đổi màu viền ngay và lưu cho lần sau |
@@ -120,7 +120,24 @@ Ollama (LAN)  http://localhost:11434/v1                llama3.2
 | **Xuất JSON** | Tải bản sao dữ liệu lịch sử |
 | **Xóa lịch sử** | Xóa lịch sử đã lưu sau khi xác nhận |
 
-Menu Tampermonkey cũng có: **AI Study: cấu hình** và **AI Study: bật/tắt tự động**.
+Menu Tampermonkey cũng có: **AI Study: cấu hình** và **AI Study: bật/tắt tự động trên web này**.
+
+### Tự động theo website
+
+Mặc định, website chưa được cho phép không tự dò hoặc gửi câu hỏi đến API.
+Mở website muốn dùng, tích **Tự động trên web này**; bỏ tích để dừng tự động trên
+trang đang mở và lưu trạng thái tắt cho những lần mở lại hostname đó. Nút
+**Phân tích** và phím Enter trong ô nội dung vẫn dùng thủ công trên mọi website.
+
+Quyền tự động được lưu theo hostname chính xác, không theo từng đường dẫn.
+Ví dụ, bật ở `wayground.com` không bật ở `example.com`, `www.wayground.com`
+hoặc `quiz.wayground.com`. Các đường dẫn, giao thức và cổng trên cùng hostname
+dùng chung lựa chọn. Nhiều website có thể được bật độc lập.
+
+Sau khi cập nhật từ bản cũ, trạng thái bật chung **không** được chuyển thành
+quyền tự động trên mọi website. Hãy bật lại từng website cần dùng. Với tab đã
+mở từ trước, tải lại để nhận phiên bản và lựa chọn mới. Yêu cầu API đã gửi trước
+khi tắt không bị hủy, nhưng kết quả trễ không được hiện lên câu khác.
 
 ### Hai chế độ trả lời
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.17
+// @version      1.4.18
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -291,9 +291,9 @@
       <pre id="ac-body"></pre>
     </div>
     <section class="panel" hidden>
-      <strong>AI Study Assistant v1.4.17</strong>
+      <strong>AI Study Assistant v1.4.18</strong>
       <div class="row" style="margin-top:8px">
-        <label class="chk"><input type="checkbox" id="auto"> Tự động</label>
+        <label class="chk" title="Chỉ tự đọc và gửi câu hỏi trên hostname hiện tại; website khác phải được bật riêng."><input type="checkbox" id="auto"> Tự động trên web này</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
         <label class="chk hl-color" title="Đổi màu viền đáp án"><input type="color" id="hl-color" aria-label="Màu viền đáp án" value="#1e9e4a"></label>
         <label class="chk" title="Làm mờ chữ AI Study và thẻ đáp án khi không rê chuột; bỏ tích để luôn hiển thị rõ."><input type="checkbox" id="dim-floating"> Làm mờ</label>
@@ -585,7 +585,7 @@
 
     if (typeof GM_registerMenuCommand === 'function') {
       GM_registerMenuCommand('AI Study: cấu hình', () => { open(); showConfig(); });
-      GM_registerMenuCommand('AI Study: bật/tắt tự động', () => { $('auto').checked = !$('auto').checked; $('auto').onchange(); });
+      GM_registerMenuCommand('AI Study: bật/tắt tự động trên web này', () => { $('auto').checked = !$('auto').checked; $('auto').onchange(); });
     }
 
     $('save').onclick = () => {
@@ -838,9 +838,17 @@
     const cardTitle = $('ac-title');
 
     const AUTO_KEY = 'auto';
-    const autoCfg = Object.assign({ enabled: false, highlight: false, highlightColor: '#1e9e4a', selector: '' }, get(AUTO_KEY, {}));
+    const AUTO_SITE_KEY = 'auto-site:' + location.hostname;
+    // Không kế thừa trạng thái bật chung cũ; mỗi hostname cần được cho phép riêng.
+    const autoCfg = Object.assign({ highlight: false, highlightColor: '#1e9e4a', selector: '' }, get(AUTO_KEY, {}), {
+      enabled: get(AUTO_SITE_KEY, false) === true
+    });
     if (!/^#[0-9a-f]{6}$/i.test(autoCfg.highlightColor)) autoCfg.highlightColor = '#1e9e4a';
-    const saveAuto = () => put(AUTO_KEY, autoCfg);
+    const saveAuto = () => {
+      const { enabled, ...settings } = autoCfg;
+      put(AUTO_KEY, settings);
+      put(AUTO_SITE_KEY, enabled);
+    };
 
     // Bộ nhớ đáp án theo câu hỏi (trong phiên trang) để không gọi API lặp.
     const cache = new Map();
@@ -1488,12 +1496,12 @@
         lastSig = '';
         askedSig = '';
         schedule();
-        $('result').textContent = 'Tự động: BẬT. Đang đọc câu hỏi trên trang.';
+        $('result').textContent = 'Tự động: BẬT trên ' + location.hostname + '. Đang đọc câu hỏi trên trang.';
       } else {
         lastSig = '';
         askedSig = '';
         pendingFound = null;
-        $('result').textContent = 'Tự động: TẮT.';
+        $('result').textContent = 'Tự động: TẮT trên ' + location.hostname + '.';
         hideCard();
         clearHighlight();
       }

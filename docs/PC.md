@@ -161,7 +161,8 @@ lấy lại được key.
 Muốn thử chế độ tự động:
 
 1. Bấm **Vùng câu hỏi** → bấm lên khối đề bài trên trang.
-2. Tick **Tự động**.
+2. Tick **Tự động trên web này**. Lựa chọn chỉ áp dụng cho hostname hiện tại;
+   website hoặc subdomain khác cần bật riêng. Bản cập nhật không kế thừa trạng thái bật chung cũ.
 3. Chuyển sang câu khác — thẻ đáp án góc trên phải tự hiện chữ cái.
 
 **Chú ý**: khi hiện lên thông báo như thế này thì cứ chọn **Luôn cho phép**
