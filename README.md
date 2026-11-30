@@ -7,7 +7,7 @@ anti-cheat của Wayground.
 **Nút và thẻ đáp án không có nền**, kéo thả được, màu chữ tự lấy theo
 theme của trang nên chỉ hiện rõ khi rê chuột vào.
 
-**Phiên bản hiện tại: 1.4.14.** Bảng điều khiển theo theme sáng/tối,
+**Phiên bản hiện tại: 1.4.15.** Bảng điều khiển theo theme sáng/tối,
 hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
 
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)
@@ -22,7 +22,7 @@ hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có �
 | Đọc câu hỏi | Bắt câu hỏi trên trang, tự cập nhật khi chuyển câu (kể cả trang một-trang SPA) |
 | Đọc ảnh | Chỉ lấy tối đa 3 ảnh trong khối câu hỏi/lựa chọn; không mở rộng quét toàn trang, bỏ header/footer và ảnh trang trí nhận diện được |
 | Dán ảnh | Dán ảnh bằng Ctrl+V, xem trước và xóa từng ảnh; tối đa 3 ảnh, 6 MB/ảnh; cần model hỗ trợ vision |
-| Chế độ trả lời | Mặc định tích **Chỉ đáp án trắc nghiệm**: hiện `B`, `A, C` hoặc `?`; bỏ tích để hiện giải thích đầy đủ trong bảng, hỗ trợ cả câu tự luận |
+| Chế độ trả lời | Mặc định tích **Chỉ đáp án trắc nghiệm**: hiện `B`, `A, C` hoặc `?`; bỏ tích để giải thích nhanh trong bảng, hỗ trợ cả câu tự luận; giải chi tiết khi yêu cầu |
 | Hiển thị lời giải | Markdown gọn: tiêu đề, chữ đậm/nghiêng, danh sách, bảng cuộn ngang và khối code; áp dụng cả khi xuất PDF |
 | Công thức | Chỉ tải KaTeX 0.19.1 khi có công thức LaTeX; xuất MathML cho trình duyệt hiển thị, không tải bộ font/CSS KaTeX |
 | Chuyển câu | Xóa đáp án/tô sáng cũ ngay khi nhận diện câu mới; đối chiếu câu hỏi, thứ tự lựa chọn và ảnh trước khi hiện kết quả API |
@@ -109,7 +109,7 @@ Ollama (LAN)  http://localhost:11434/v1                llama3.2
 | Tick **Tự động** | Tự đọc đề và tự hỏi mỗi khi câu đổi |
 | Tick **Tô đáp án** | Tô viền ngay nếu câu hiện tại đã có kết quả tự động; không tự bấm chọn đáp án |
 | Ô màu cạnh **Tô đáp án** | Đổi màu viền ngay và lưu cho lần sau |
-| **Chỉ đáp án trắc nghiệm** | Mặc định bật; bỏ tích để yêu cầu AI giải thích đầy đủ trong bảng |
+| **Chỉ đáp án trắc nghiệm** | Mặc định bật; bỏ tích để yêu cầu AI giải thích nhanh trong bảng |
 | **Vùng câu hỏi** | Bấm lên trang để chỉ định khối đề bài (Esc huỷ) |
 | **Chép** trên thẻ | Chép đáp án gọn vào clipboard |
 | Dán ảnh vào ô nội dung | Xem trước ảnh, bấm **Phân tích** để gửi AI |
@@ -122,13 +122,21 @@ Menu Tampermonkey cũng có: **AI Study: cấu hình** và **AI Study: bật/t�
 ### Hai chế độ trả lời
 
 - **Tích Chỉ đáp án trắc nghiệm** (mặc định): bảng và thẻ nổi chỉ hiện chữ cái đáp án. Lời giải vẫn được lưu để xuất PDF/JSON.
-- **Bỏ tích**: AI giải thích đầy đủ từng bước trong bảng, hỗ trợ cả câu hỏi tự luận không có lựa chọn A–D. Khi dùng tự động, thẻ nổi vẫn là phần tóm tắt; mở bảng để đọc lời giải.
+- **Bỏ tích**: AI trả lời nhanh trong bảng, hỗ trợ cả câu hỏi tự luận không có lựa chọn A–D. Kết luận được đặt trước, sau đó là lý do hoặc bước giải cần thiết; mặc định 2–5 câu ngắn hoặc tối đa 3 gạch đầu dòng, không lặp ý hay tự thêm bảng và nhiều ví dụ. Khi dùng tự động, thẻ nổi vẫn là phần tóm tắt; mở bảng để đọc lời giải.
+
+Muốn đọc kỹ hơn, nhập thêm **"giải chi tiết"**, **"giải từng bước"** hoặc
+**"phân tích kỹ"** vào ô nội dung rồi bấm **Phân tích** với chế độ giải thích.
+Bài nhiều ý vẫn cần trả đủ các ý; bài chứng minh được trình bày các bước cần thiết,
+không ép vào giới hạn câu ngắn. Prompt yêu cầu kiểm tra dữ kiện, phép tính và lựa
+chọn trước khi kết luận; thiếu dữ kiện hoặc chưa xác định được thì không đoán.
+Đây là hướng dẫn cho AI, không phải bảo đảm đáp án luôn đúng. Giới hạn token không
+bị hạ để ép ngắn và không có thêm lần gọi API chỉ để rút gọn câu trả lời.
 
 Lựa chọn chế độ được lưu cho lần sau. Đổi chế độ không dùng lẫn cache hoặc
 kết quả đang chờ của chế độ trước. Với câu hỏi nhập thủ công, bấm **Phân tích**
 sau khi chọn chế độ; nếu bật **Tự động**, script hỏi lại câu hiện tại theo chế độ mới.
 
-Lời giải đầy đủ được hiển thị thành tiêu đề, danh sách, bảng và khối code
+Lời giải được hiển thị thành tiêu đề, danh sách, bảng và khối code
 thay vì chuỗi Markdown thô. Bảng lời giải tự rộng hơn trên PC và vẫn vừa màn
 hình điện thoại. Bảng dữ liệu hoặc code dài có thể cuộn ngang.
 
