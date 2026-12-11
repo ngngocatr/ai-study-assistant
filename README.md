@@ -8,7 +8,7 @@ anti-cheat của Wayground.
 theme của trang và mặc định hiển thị rõ. Tích **Làm mờ** để giảm độ rõ khi không
 rê chuột; lựa chọn được lưu cho lần sau.
 
-**Phiên bản hiện tại: 1.4.24.** Bảng điều khiển theo theme sáng/tối,
+**Phiên bản hiện tại: 1.4.25.** Bảng điều khiển theo theme sáng/tối,
 hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
 
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)

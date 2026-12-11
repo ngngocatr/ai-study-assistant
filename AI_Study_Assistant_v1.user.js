@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.24
+// @version      1.4.25
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -24,17 +24,19 @@
   'use strict';
 
   // Trong sandbox của Tampermonkey, mọi thứ phải thao tác trên object của PAGE.
-  const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
+    const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) ? unsafeWindow : window;
 
-  let handlePanelKey = null;
+    let handlePanelKey = null;
+    let handlePanelPaste = null;
   // Đăng ký ở document-start để phím tắt của trang không chặn nhập trong panel.
-  for (const type of ['keydown', 'keypress', 'keyup', 'beforeinput']) {
-    W.addEventListener(type, (event) => {
-      const host = document.getElementById('__ai_study_host__');
-      if (host && event.composedPath().includes(host)) {
-        if (handlePanelKey) handlePanelKey(event);
-        event.stopImmediatePropagation();
-      }
+    for (const type of ['keydown', 'keypress', 'keyup', 'beforeinput', 'paste']) {
+      W.addEventListener(type, (event) => {
+        const host = document.getElementById('__ai_study_host__');
+        if (host && event.composedPath().includes(host)) {
+          if (handlePanelKey) handlePanelKey(event);
+          if (type === 'paste' && handlePanelPaste) handlePanelPaste(event);
+          event.stopImmediatePropagation();
+        }
     }, true);
   }
 
@@ -291,7 +293,7 @@
       <pre id="ac-body"></pre>
     </div>
     <section class="panel" hidden>
-      <strong>AI Study Assistant v1.4.21</strong>
+      <strong>AI Study Assistant v1.4.25</strong>
       <div class="row" style="margin-top:8px">
         <label class="chk" title="Chỉ tự đọc và gửi câu hỏi trên hostname hiện tại; website khác phải được bật riêng."><input type="checkbox" id="auto"> Tự động trên web này</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
@@ -493,7 +495,10 @@
       });
     };
 
-    $('question').addEventListener('paste', async (event) => {
+    const handledPasteEvents = new WeakSet();
+    handlePanelPaste = async (event) => {
+      if (handledPasteEvents.has(event)) return;
+      handledPasteEvents.add(event);
       const items = Array.from(event.clipboardData?.items || []);
       const images = items.filter((item) => item.kind === 'file' && item.type.startsWith('image/'));
       if (!images.length) return;
@@ -532,7 +537,8 @@
         pastingImages = false;
         $('ask').disabled = busy;
       }
-    });
+    };
+    $('question').addEventListener('paste', handlePanelPaste);
 
     const copyText = (txt) => {
       try {
