@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.18
+// @version      1.4.19
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -56,7 +56,7 @@
     if (document.documentElement) allowSelection();
     else document.addEventListener('DOMContentLoaded', allowSelection, { once: true });
 
-    for (const type of ['selectstart', 'copy', 'contextmenu']) {
+    for (const type of ['selectstart', 'copy', 'contextmenu', 'paste']) {
       W.addEventListener(type, (event) => event.stopImmediatePropagation(), true);
     }
 
