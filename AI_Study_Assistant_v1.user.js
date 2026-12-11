@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.22
+// @version      1.4.23
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -1030,6 +1030,16 @@
       return out;
     };
 
+    const findAnswerFields = (qEl) => {
+      const selector = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]),textarea,[contenteditable="true"]';
+      for (let scope = qEl, hop = 0; scope && hop < 6; hop++, scope = scope.parentElement) {
+        if (scope === document.body || scope === document.documentElement || scope.matches('#root,#app,#__next,#__nuxt')) break;
+        const fields = Array.from(scope.querySelectorAll(selector)).filter((el) => !isOurs(el) && isVisible(el));
+        if (fields.length) return fields;
+      }
+      return [];
+    };
+
     const cssPath = (el) => {
       const parts = [];
       let cur = el;
@@ -1163,8 +1173,9 @@
     const readQuestion = () => {
       const found = detect();
       if (!found || !found.text) return null;
+      found.answerKind = found.options.length ? 'choice' : (findAnswerFields(found.el).length ? 'blank' : 'freeform');
       found.images = collectImages(found.el, found.options);
-      found.signature = JSON.stringify([found.text, (found.options || []).map((option) => option.text), found.images, answerOnly]);
+      found.signature = JSON.stringify([found.text, (found.options || []).map((option) => option.text), found.answerKind, found.images, answerOnly]);
       return found;
     };
 
@@ -1239,8 +1250,8 @@
     };
 
     // Hiện chữ cái cho trắc nghiệm, dòng đáp án đầu tiên cho câu điền.
-    const compactAnswer = (answer, options) => {
-      if (!options || !options.length) {
+    const compactAnswer = (answer, options, answerKind) => {
+      if (answerKind === 'blank' || !options || !options.length) {
         const firstLine = (String(answer || '').split(/\r?\n/).find((line) => line.trim()) || '').trim();
         return firstLine.replace(/^(?:đáp\s*án|answer|correct)\s*[:\-–]?\s*/i, '') || '?';
       }
@@ -1258,8 +1269,8 @@
     };
     const hideCard = () => { card.hidden = true; };
 
-    const showAutoAnswer = (_title, answer, options) => {
-      showCard('ĐÁP ÁN:', compactAnswer(answer, options));
+    const showAutoAnswer = (_title, answer, options, answerKind) => {
+      showCard('ĐÁP ÁN:', compactAnswer(answer, options, answerKind));
       if (!answerOnly) showExplanation(answer);
     };
 
@@ -1309,16 +1320,18 @@
     // --- Gọi AI tự động ---
     // Ghép nội dung tin nhắn: chữ + ảnh (nếu có).
     // Không có ảnh thì trả về string để tương thích mọi provider.
-    const buildPrompt = (q, options, images, onlyAnswers = answerOnly) => {
+    const buildPrompt = (q, options, images, onlyAnswers = answerOnly, answerKind) => {
       let p = 'Câu hỏi:\n' + q;
       if (options && options.length) {
         const letters = 'ABCDEFGH';
         p += '\n\nCác lựa chọn:\n' + options.map((o, i) => letters[i] + ') ' + o.text).join('\n');
       }
       p += onlyAnswers
-        ? (options && options.length
+        ? (answerKind === 'choice'
           ? '\n\nXác định trước câu chỉ chọn một hay có thể chọn nhiều đáp án. Kiểm tra độc lập tất cả lựa chọn; với câu nhiều đáp án, chọn đủ mọi lựa chọn đúng, không dừng sau đáp án đúng đầu tiên và không tự giới hạn số lượng. Dòng đầu chỉ ghi toàn bộ chữ cái được chọn theo thứ tự A-H, ví dụ "B" hoặc "A, C, D"; nếu chưa xác định được thì ghi "?". Từ dòng thứ hai, nêu ngắn lý do chọn và lý do loại quan trọng nhất để lưu vào lịch sử.'
-          : '\n\nĐây là câu tự luận hoặc điền đáp án. Dòng đầu chỉ ghi đúng đáp án cần điền, không nhãn, không giải thích, không câu dẫn. Nếu thiếu dữ kiện hoặc chưa xác định được thì ghi "?". Từ dòng thứ hai, nêu ngắn lý do để lưu vào lịch sử.')
+          : answerKind === 'blank'
+            ? '\n\nTrang có ô điền đáp án. Dòng đầu chỉ ghi chính xác nội dung cần nhập vào ô, không nhãn, không giải thích, không câu dẫn, không dấu ngoặc hoặc dấu chấm cuối. Nếu cần nhiều giá trị, ghi chúng đúng thứ tự và đúng ký hiệu đề yêu cầu. Nếu thiếu dữ kiện hoặc chưa xác định được thì ghi "?". Từ dòng thứ hai, nêu ngắn lý do để lưu vào lịch sử.'
+            : '\n\nĐây là câu tự luận. Dòng đầu ghi kết luận ngắn gọn, không nhãn. Nếu thiếu dữ kiện hoặc chưa xác định được thì ghi "?". Từ dòng thứ hai, nêu ngắn lý do để lưu vào lịch sử.')
         : '\n\nTrả lời theo chế độ giải thích nhanh: kết luận trước, lý do hoặc bước giải cần thiết sau; không lặp ý. Mặc định 2-5 câu ngắn hoặc tối đa 3 gạch đầu dòng, nhưng phải trả đủ các ý của đề. Chỉ mở rộng khi được yêu cầu giải chi tiết hoặc cần chứng minh. Nếu có lựa chọn A-D, ghi đáp án trên dòng đầu; nếu là tự luận, trả lời trực tiếp. Thiếu dữ kiện hoặc chưa xác định được đáp án thì nói rõ, không đoán.';
       if (images && images.length) {
         p += '\nẢnh đính kèm là hình của câu hỏi, hãy đọc cả phần chữ trong ảnh.';
@@ -1368,13 +1381,13 @@
           imageParts = dataUris.filter((u) => typeof u === 'string' && u.startsWith('data:image/'));
         }
         if (!isCurrentQuestion(s)) return 'stale';
-        const answer = await request(c, buildPrompt(found.text, found.options, imageParts, onlyAnswers), onlyAnswers ? 800 : 2500, onlyAnswers);
+        const answer = await request(c, buildPrompt(found.text, found.options, imageParts, onlyAnswers, found.answerKind), onlyAnswers ? 800 : 2500, onlyAnswers);
         cache.set(k, answer);
         if (cache.size > 400) cache.delete(cache.keys().next().value);
         // Đáp án đầy đủ (kèm giải thích) chỉ lưu vào lịch sử, không hiện trên thẻ.
         saveHistory(found.text, answer, imageParts, found.options, onlyAnswers);
         if (!isCurrentQuestion(s)) return 'stale';
-        showAutoAnswer('Đáp án', answer, found.options);
+        showAutoAnswer('Đáp án', answer, found.options, found.answerKind);
         applyHighlight(found.options, answer);
         return 'started';
       } catch (e) {
@@ -1384,11 +1397,11 @@
         if (imgs.length && /image|vision|multimodal|content|400|422/i.test(msg)) {
           try {
             cardTitle.textContent = 'Đáp án (chữ)';
-            const plain = await request(c, buildPrompt(found.text, found.options, null, onlyAnswers), onlyAnswers ? 800 : 2500, onlyAnswers);
+            const plain = await request(c, buildPrompt(found.text, found.options, null, onlyAnswers, found.answerKind), onlyAnswers ? 800 : 2500, onlyAnswers);
             cache.set(k, plain);
             saveHistory(found.text, plain, imageParts, found.options, onlyAnswers);
             if (!isCurrentQuestion(s)) return 'stale';
-            showAutoAnswer('Đáp án (chữ)', plain, found.options);
+            showAutoAnswer('Đáp án (chữ)', plain, found.options, found.answerKind);
             applyHighlight(found.options, plain);
             return 'started';
           } catch (e2) { /* rơi xuống dưới */ }
