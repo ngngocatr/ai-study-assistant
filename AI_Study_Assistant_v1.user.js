@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.26
+// @version      1.4.27
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -637,6 +637,25 @@
         ]
       };
       if (maxTokens) body.max_tokens = maxTokens;
+      const responseText = (value) => {
+        if (typeof value === 'string') return value.trim();
+        if (Array.isArray(value)) return value.map((part) => responseText(part?.text ?? part?.content ?? part)).filter(Boolean).join('\n');
+        if (value && typeof value === 'object') return responseText(value.text ?? value.content ?? value.response ?? value.output_text);
+        return '';
+      };
+      const responseError = (data) => {
+        const error = data?.error ?? data?.errors?.[0];
+        return responseText(error?.message ?? error?.detail ?? error) || responseText(data?.message ?? data?.detail);
+      };
+      const responseContent = (data) => responseText(
+        data?.choices?.[0]?.message?.content ??
+        data?.choices?.[0]?.text ??
+        data?.candidates?.[0]?.content?.parts ??
+        data?.content ??
+        data?.response ??
+        data?.output_text ??
+        data?.message?.content
+      );
       return new Promise((resolve, reject) => GM_xmlhttpRequest({
         method: 'POST',
         url: endpoint(c.url),
@@ -646,13 +665,15 @@
         data: JSON.stringify(body),
         onload: (r) => {
           try {
-            if (r.status < 200 || r.status >= 300) throw Error('HTTP ' + r.status);
-            const a = JSON.parse(r.responseText).choices?.[0]?.message?.content;
-            if (typeof a !== 'string' || !a.trim()) {
-              throw Error('Provider không trả nội dung theo chuẩn Chat Completions.');
-            }
+            const data = JSON.parse(r.responseText);
+            if (r.status < 200 || r.status >= 300) throw Error(responseError(data) || 'HTTP ' + r.status);
+            const a = responseContent(data);
+            if (!a) throw Error(responseError(data) || 'Provider trả phản hồi rỗng hoặc định dạng chưa hỗ trợ.');
             resolve(a);
-          } catch (e) { reject(e); }
+          } catch (e) {
+            if (e instanceof SyntaxError) reject(Error('Provider trả dữ liệu không phải JSON.'));
+            else reject(e);
+          }
         },
         onerror: () => reject(Error('Lỗi kết nối API.')),
         ontimeout: () => reject(Error('API quá thời gian chờ.')),

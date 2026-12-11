@@ -136,6 +136,7 @@ Lưu ý khi dùng điện thoại:
 | Không tìm thấy Violentmonkey trong Add-ons | Android | Firefox mới đã ẩn add-on; mở link addons.mozilla.org trực tiếp |
 | Bảng điều khiển bị bàn phím che | Cả hai | Xoay ngang máy, hoặc cuộn panel lên |
 | Chữ đáp án quá nhỏ | Cả hai | Phóng to trang bằng 2 ngón tay — chữ trong shadow root vẫn theo tỉ lệ trang |
+| Provider trả phản hồi rỗng / sai định dạng | Cả hai | Cập nhật script; lỗi từ provider như quota hoặc model không tồn tại sẽ hiện nội dung cụ thể |
 
 ---
 
