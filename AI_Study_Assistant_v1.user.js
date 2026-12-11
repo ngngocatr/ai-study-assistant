@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.25
+// @version      1.4.26
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -320,13 +320,15 @@
         <div class="row"><button id="save">Lưu cấu hình</button></div>
       </div>
       <label>Nội dung luyện tập</label>
-      <textarea id="question" placeholder="Dán câu hỏi hoặc ảnh chụp màn hình tại đây (Ctrl+V)"></textarea>
-      <small>Enter để phân tích; Shift+Enter để xuống dòng.</small>
-      <small title="Khi phân tích, ảnh gửi đến API đã cấu hình và lưu trên máy cùng lời giải để xuất lịch sử. Cần model hỗ trợ ảnh.">Win+Shift+S → Ctrl+V. Tối đa 3 ảnh, 6 MB/ảnh.</small>
-      <div id="attachments" aria-label="Ảnh đính kèm" aria-live="polite"></div>
-      <div class="row">
-        <button class="primary" id="ask">Phân tích</button>
-        <button id="clear">Xóa lịch sử</button>
+       <textarea id="question" placeholder="Dán câu hỏi hoặc ảnh chụp màn hình tại đây (Ctrl+V)"></textarea>
+       <small>Enter để phân tích; Shift+Enter để xuống dòng.</small>
+       <small title="Khi phân tích, ảnh gửi đến API đã cấu hình và lưu trên máy cùng lời giải để xuất lịch sử. Cần model hỗ trợ ảnh.">Win+Shift+S → Ctrl+V hoặc chọn ảnh từ máy. Tối đa 3 ảnh, 6 MB/ảnh.</small>
+       <div id="attachments" aria-label="Ảnh đính kèm" aria-live="polite"></div>
+       <div class="row">
+         <button class="primary" id="ask">Phân tích</button>
+         <button id="upload" type="button">Chọn ảnh</button>
+         <input id="image-files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+         <button id="clear">Xóa lịch sử</button>
       </div>
       <div id="result" aria-live="polite"></div>
     </section>
@@ -495,16 +497,11 @@
       });
     };
 
-    const handledPasteEvents = new WeakSet();
-    handlePanelPaste = async (event) => {
-      if (handledPasteEvents.has(event)) return;
-      handledPasteEvents.add(event);
-      const items = Array.from(event.clipboardData?.items || []);
-      const images = items.filter((item) => item.kind === 'file' && item.type.startsWith('image/'));
+    const addImages = async (files) => {
+      const images = Array.from(files || []);
       if (!images.length) return;
-      event.preventDefault();
       if (busy || pastingImages) {
-        $('result').textContent = 'Đợi xử lý xong rồi dán ảnh tiếp.';
+        $('result').textContent = 'Đợi xử lý xong rồi thêm ảnh tiếp.';
         return;
       }
       if (manualImages.length + images.length > MAX_IMAGES) {
@@ -515,8 +512,7 @@
       $('ask').disabled = true;
       $('result').textContent = 'Đang đọc ảnh...';
       try {
-        const uris = await Promise.all(images.map((item) => {
-          const file = item.getAsFile();
+        const uris = await Promise.all(images.map((file) => {
           if (!file || !/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
             throw Error('Chỉ hỗ trợ ảnh PNG, JPEG, WebP hoặc GIF.');
           }
@@ -538,7 +534,21 @@
         $('ask').disabled = busy;
       }
     };
+    const handledPasteEvents = new WeakSet();
+    handlePanelPaste = (event) => {
+      if (handledPasteEvents.has(event)) return;
+      handledPasteEvents.add(event);
+      const images = Array.from(event.clipboardData?.files || []).filter((file) => file.type.startsWith('image/'));
+      if (!images.length) return;
+      event.preventDefault();
+      addImages(images);
+    };
     $('question').addEventListener('paste', handlePanelPaste);
+    $('upload').onclick = () => { if (!busy && !pastingImages) $('image-files').click(); };
+    $('image-files').onchange = async () => {
+      await addImages($('image-files').files);
+      $('image-files').value = '';
+    };
 
     const copyText = (txt) => {
       try {

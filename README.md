@@ -8,7 +8,7 @@ anti-cheat của Wayground.
 theme của trang và mặc định hiển thị rõ. Tích **Làm mờ** để giảm độ rõ khi không
 rê chuột; lựa chọn được lưu cho lần sau.
 
-**Phiên bản hiện tại: 1.4.25.** Bảng điều khiển theo theme sáng/tối,
+**Phiên bản hiện tại: 1.4.26.** Bảng điều khiển theo theme sáng/tối,
 hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
 
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)
@@ -22,7 +22,7 @@ hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có �
 |---|---|
 | Đọc câu hỏi | Chỉ tự đọc và gửi câu hỏi trên hostname đã bật **Tự động trên web này**; tự cập nhật khi chuyển câu (kể cả trang một-trang SPA) |
 | Đọc ảnh | Chỉ lấy tối đa 3 ảnh trong khối câu hỏi/lựa chọn; không mở rộng quét toàn trang, bỏ header/footer và ảnh trang trí nhận diện được |
-| Dán ảnh | Dán ảnh bằng Ctrl+V, xem trước và xóa từng ảnh; tối đa 3 ảnh, 6 MB/ảnh; cần model hỗ trợ vision |
+| Ảnh câu hỏi | Dán ảnh bằng Ctrl+V hoặc bấm **Chọn ảnh** để tải từ máy/thư viện; xem trước và xóa từng ảnh; tối đa 3 ảnh, 6 MB/ảnh; cần model hỗ trợ vision |
 | Chế độ trả lời | Mặc định tích **Chỉ đáp án trắc nghiệm**: khi có lựa chọn, thẻ nổi chỉ hiện `B`, `A, C` hoặc `?`; khi có ô điền, chỉ hiện chính xác nội dung cần nhập; bỏ tích để giải thích nhanh trong bảng |
 | Hiển thị lời giải | Markdown gọn: tiêu đề, chữ đậm/nghiêng, danh sách, bảng cuộn ngang và khối code; áp dụng cả khi xuất PDF |
 | Công thức | Chỉ tải KaTeX 0.19.1 khi có công thức LaTeX; xuất MathML cho trình duyệt hiển thị, không tải bộ font/CSS KaTeX |
