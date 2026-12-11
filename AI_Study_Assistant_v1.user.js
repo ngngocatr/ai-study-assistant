@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.27
+// @version      1.4.28
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -1418,7 +1418,8 @@
           imageParts = dataUris.filter((u) => typeof u === 'string' && u.startsWith('data:image/'));
         }
         if (!isCurrentQuestion(s)) return 'stale';
-        const answer = await request(c, buildPrompt(found.text, found.options, imageParts, onlyAnswers, found.answerKind), onlyAnswers ? 64 : 2500, onlyAnswers);
+        // Model reasoning có thể dùng token nội bộ trước khi sinh đáp án; 64 token làm content rỗng.
+        const answer = await request(c, buildPrompt(found.text, found.options, imageParts, onlyAnswers, found.answerKind), onlyAnswers ? 800 : 2500, onlyAnswers);
         cache.set(k, answer);
         if (cache.size > 400) cache.delete(cache.keys().next().value);
         // Đáp án đầy đủ (kèm giải thích) chỉ lưu vào lịch sử, không hiện trên thẻ.
@@ -1434,7 +1435,7 @@
         if (imgs.length && /image|vision|multimodal|content|400|422/i.test(msg)) {
           try {
             cardTitle.textContent = 'Đáp án (chữ)';
-            const plain = await request(c, buildPrompt(found.text, found.options, null, onlyAnswers, found.answerKind), onlyAnswers ? 64 : 2500, onlyAnswers);
+            const plain = await request(c, buildPrompt(found.text, found.options, null, onlyAnswers, found.answerKind), onlyAnswers ? 800 : 2500, onlyAnswers);
             cache.set(k, plain);
             saveHistory(found.text, plain, imageParts, found.options, onlyAnswers);
             if (!isCurrentQuestion(s)) return 'stale';
