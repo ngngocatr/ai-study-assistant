@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant + Wayground Bypass
 // @namespace    local.study.assistant
-// @version      1.4.20
+// @version      1.4.21
 // @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
@@ -291,7 +291,7 @@
       <pre id="ac-body"></pre>
     </div>
     <section class="panel" hidden>
-      <strong>AI Study Assistant v1.4.18</strong>
+      <strong>AI Study Assistant v1.4.21</strong>
       <div class="row" style="margin-top:8px">
         <label class="chk" title="Chỉ tự đọc và gửi câu hỏi trên hostname hiện tại; website khác phải được bật riêng."><input type="checkbox" id="auto"> Tự động trên web này</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
@@ -1254,8 +1254,8 @@
     };
     const hideCard = () => { card.hidden = true; };
 
-    const showAutoAnswer = (title, answer, options) => {
-      showCard(title, compactAnswer(answer, options));
+    const showAutoAnswer = (_title, answer, options) => {
+      showCard('ĐÁP ÁN:', compactAnswer(answer, options));
       if (!answerOnly) showExplanation(answer);
     };
 

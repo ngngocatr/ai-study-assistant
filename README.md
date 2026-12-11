@@ -8,7 +8,7 @@ anti-cheat của Wayground.
 theme của trang và mặc định hiển thị rõ. Tích **Làm mờ** để giảm độ rõ khi không
 rê chuột; lựa chọn được lưu cho lần sau.
 
-**Phiên bản hiện tại: 1.4.20.** Bảng điều khiển theo theme sáng/tối,
+**Phiên bản hiện tại: 1.4.21.** Bảng điều khiển theo theme sáng/tối,
 hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có ảnh.
 
 - Cài trên máy tính: [docs/PC.md](docs/PC.md)
@@ -27,7 +27,7 @@ hỗ trợ dán ảnh chụp màn hình và xuất lịch sử thành PDF có �
 | Hiển thị lời giải | Markdown gọn: tiêu đề, chữ đậm/nghiêng, danh sách, bảng cuộn ngang và khối code; áp dụng cả khi xuất PDF |
 | Công thức | Chỉ tải KaTeX 0.19.1 khi có công thức LaTeX; xuất MathML cho trình duyệt hiển thị, không tải bộ font/CSS KaTeX |
 | Chuyển câu | Xóa đáp án/tô sáng cũ ngay khi nhận diện câu mới; đối chiếu câu hỏi, thứ tự lựa chọn và ảnh trước khi hiện kết quả API |
-| Thẻ nổi | Chỉ chữ, không nền, kéo thả, màu theo theme trang; mặc định rõ, chỉ mờ khi tích **Làm mờ** |
+| Thẻ nổi | Luôn hiện dòng `ĐÁP ÁN:` và đáp án ngay dưới ở góc trên; chỉ chữ, không nền, kéo thả, màu theo theme trang; mặc định rõ, chỉ mờ khi tích **Làm mờ** |
 | Bảng điều khiển | Nền, chữ, nút và ô nhập theo theme trang; bấm ra ngoài để thu gọn; các nút tự động nằm trên đầu |
 | Nhập liệu | Enter trong ô nội dung để phân tích, Shift+Enter để xuống dòng; không gửi khi đang xác nhận IME. Cách ly sự kiện trong panel để phím tắt của trang không chặn nhập liệu |
 | Tô đáp án | Viền quanh lựa chọn khớp chữ cái AI trả về; đổi màu bằng ô màu cạnh công tắc, tự lưu màu đã chọn |
