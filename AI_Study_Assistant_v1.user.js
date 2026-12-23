@@ -1266,11 +1266,14 @@
       return out;
     };
 
-    // Hiện chữ cái cho trắc nghiệm, dòng đáp án đầu tiên cho câu điền.
+    // Hiện chữ cái cho trắc nghiệm, chỉ giá trị điền cho mọi câu tự luận.
     const compactAnswer = (answer, options, answerKind) => {
       if (answerKind === 'blank' || !options || !options.length) {
         const firstLine = (String(answer || '').split(/\r?\n/).find((line) => line.trim()) || '').trim();
-        return firstLine.replace(/^(?:đáp\s*án|answer|correct)\s*[:\-–]?\s*/i, '') || '?';
+        const value = firstLine
+          .replace(/^(?:(?:đáp\s*án|answer|correct|điền|fill(?:\s*in)?)\s*(?:vào\s*ô)?|(?:các\s+)?phân\s*số\s*tương\s*đương\s*(?:là)?)\s*[:\-–]?\s*/i, '')
+          .replace(/\s+và\s+/gi, ' = ');
+        return value || '?';
       }
       const letters = parseLetters(answer, options ? options.length : 0);
       if (letters.length) return letters.join(', ');
@@ -1344,10 +1347,8 @@
       p += onlyAnswers
         ? (answerKind === 'choice'
           ? '\n\nChỉ xuất MỘT dòng: các chữ cái đáp án theo thứ tự A-H, ví dụ "B" hoặc "A, C, D". Không giải thích, không nhãn, không chữ khác.'
-          : answerKind === 'blank'
-            ? '\n\nTrang có ô điền đáp án. Chỉ xuất MỘT dòng chứa đúng nội dung cần nhập vào ô. Không nhãn, không giải thích, không câu dẫn, không Markdown, không dấu ngoặc hay dấu chấm cuối. Ví dụ câu hỏi về khoảng cách quản trị mặc định RIP thì chỉ xuất "120". Nếu thiếu dữ kiện thì chỉ xuất "?".'
-            : '\n\nChỉ xuất MỘT dòng kết luận ngắn gọn, không nhãn, không giải thích.')
-        : '\n\nTrả lời theo chế độ giải thích nhanh: kết luận trước, lý do hoặc bước giải cần thiết sau; không lặp ý. Mặc định 2-5 câu ngắn hoặc tối đa 3 gạch đầu dòng, nhưng phải trả đủ các ý của đề. Chỉ mở rộng khi được yêu cầu giải chi tiết hoặc cần chứng minh. Nếu có lựa chọn A-D, ghi đáp án trên dòng đầu; nếu là tự luận, trả lời trực tiếp. Thiếu dữ kiện hoặc chưa xác định được đáp án thì nói rõ, không đoán.' + (answerKind === 'blank' ? '\n\nTrang có ô điền đáp án. Dòng đầu chỉ chứa đúng giá trị cần nhập, không nhãn, không giải thích, không dấu chấm. Các dòng sau mới giải thích chi tiết.' : '');
+            : '\n\nĐây là câu tự luận hoặc có ô điền. Chỉ xuất MỘT dòng chứa đúng nội dung cần nhập vào ô. Không nhãn, không giải thích, không câu dẫn, không Markdown, không dấu ngoặc hay dấu chấm cuối. Ví dụ câu hỏi về khoảng cách quản trị mặc định RIP thì chỉ xuất "120". Nếu thiếu dữ kiện thì chỉ xuất "?".')
+        : '\n\nTrả lời theo chế độ giải thích nhanh: kết luận trước, lý do hoặc bước giải cần thiết sau; không lặp ý. Mặc định 2-5 câu ngắn hoặc tối đa 3 gạch đầu dòng, nhưng phải trả đủ các ý của đề. Chỉ mở rộng khi được yêu cầu giải chi tiết hoặc cần chứng minh. Nếu có lựa chọn A-D, ghi đáp án trên dòng đầu; nếu là tự luận, trả lời trực tiếp. Thiếu dữ kiện hoặc chưa xác định được đáp án thì nói rõ, không đoán.' + (answerKind !== 'choice' ? '\n\nĐây là câu tự luận hoặc có ô điền. Dòng đầu chỉ chứa đúng nội dung cần nhập, không nhãn, không giải thích, không dấu chấm. Ví dụ: "1/2 = 4/8". Các dòng sau mới giải thích chi tiết.' : '');
       if (images && images.length) {
         p += '\nẢnh đính kèm là hình của câu hỏi, hãy đọc cả phần chữ trong ảnh.';
         const parts = [{ type: 'text', text: p }];
@@ -1378,7 +1379,7 @@
       const k = s;
       if (cache.has(k)) {
         const hit = cache.get(k);
-        showAutoAnswer('Đã lưu', hit, found.options);
+        showAutoAnswer('Đã lưu', hit, found.options, found.answerKind);
         applyHighlight(found.options, hit);
         return 'cached';
       }
