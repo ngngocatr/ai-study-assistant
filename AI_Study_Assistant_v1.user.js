@@ -272,6 +272,7 @@
        .launch{float:right;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid var(--ai-launch-color,#d93025)!important;border-radius:50%!important;background:transparent!important;color:var(--ai-launch-color,#d93025)!important;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
        .launch:hover{border-color:#d93025!important;background:#d9302512!important;color:#b3261e!important}
        .launch.has-answer{font-size:17px!important;letter-spacing:.03em}
+       .launch.has-fill-answer{width:auto;min-width:64px;max-width:180px;height:auto;min-height:40px;padding:8px 12px!important;border-radius:10px!important;font-size:14px!important;line-height:1.25!important}
        .launch.dragging{cursor:grabbing}
        ${markdownCss}
      </style>
@@ -1281,21 +1282,23 @@
     };
 
     // Đáp án dùng chung nút AI STUDY; trạng thái khác giữ nhãn mặc định.
-    const showCard = (title, body) => {
+    const showCard = (title, body, answerKind) => {
       if (title === 'ĐÁP ÁN:') {
         launchBtn.textContent = body;
         launchBtn.title = 'Đáp án: ' + body + '. Bấm để mở AI Study Assistant.';
         launchBtn.classList.add('has-answer');
+        launchBtn.classList.toggle('has-fill-answer', answerKind !== 'choice');
       } else hideCard();
     };
     const hideCard = () => {
       launchBtn.textContent = 'AI STUDY';
       launchBtn.title = 'Mở AI Study Assistant';
       launchBtn.classList.remove('has-answer');
+      launchBtn.classList.remove('has-fill-answer');
     };
 
     const showAutoAnswer = (_title, answer, options, answerKind) => {
-      showCard('ĐÁP ÁN:', compactAnswer(answer, options, answerKind));
+      showCard('ĐÁP ÁN:', compactAnswer(answer, options, answerKind), answerKind);
       if (!answerOnly) showExplanation(answer);
     };
 
