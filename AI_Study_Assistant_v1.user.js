@@ -1347,7 +1347,7 @@
           : answerKind === 'blank'
             ? '\n\nTrang có ô điền đáp án. Chỉ xuất MỘT dòng chứa đúng nội dung cần nhập vào ô. Không nhãn, không giải thích, không câu dẫn, không Markdown, không dấu ngoặc hay dấu chấm cuối. Ví dụ câu hỏi về khoảng cách quản trị mặc định RIP thì chỉ xuất "120". Nếu thiếu dữ kiện thì chỉ xuất "?".'
             : '\n\nChỉ xuất MỘT dòng kết luận ngắn gọn, không nhãn, không giải thích.')
-        : '\n\nTrả lời theo chế độ giải thích nhanh: kết luận trước, lý do hoặc bước giải cần thiết sau; không lặp ý. Mặc định 2-5 câu ngắn hoặc tối đa 3 gạch đầu dòng, nhưng phải trả đủ các ý của đề. Chỉ mở rộng khi được yêu cầu giải chi tiết hoặc cần chứng minh. Nếu có lựa chọn A-D, ghi đáp án trên dòng đầu; nếu là tự luận, trả lời trực tiếp. Thiếu dữ kiện hoặc chưa xác định được đáp án thì nói rõ, không đoán.';
+        : '\n\nTrả lời theo chế độ giải thích nhanh: kết luận trước, lý do hoặc bước giải cần thiết sau; không lặp ý. Mặc định 2-5 câu ngắn hoặc tối đa 3 gạch đầu dòng, nhưng phải trả đủ các ý của đề. Chỉ mở rộng khi được yêu cầu giải chi tiết hoặc cần chứng minh. Nếu có lựa chọn A-D, ghi đáp án trên dòng đầu; nếu là tự luận, trả lời trực tiếp. Thiếu dữ kiện hoặc chưa xác định được đáp án thì nói rõ, không đoán.' + (answerKind === 'blank' ? '\n\nTrang có ô điền đáp án. Dòng đầu chỉ chứa đúng giá trị cần nhập, không nhãn, không giải thích, không dấu chấm. Các dòng sau mới giải thích chi tiết.' : '');
       if (images && images.length) {
         p += '\nẢnh đính kèm là hình của câu hỏi, hãy đọc cả phần chữ trong ảnh.';
         const parts = [{ type: 'text', text: p }];
