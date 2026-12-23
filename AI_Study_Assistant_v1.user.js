@@ -269,8 +269,8 @@
       .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
       .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
        /* Nút tròn: hiện AI STUDY mặc định, đổi sang đáp án khi có kết quả. */
-       .launch{float:right;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid #d93025!important;border-radius:50%!important;background:transparent!important;color:#d93025!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-       .launch:hover{opacity:1;background:#d9302512!important;color:#b3261e!important}
+       .launch{float:right;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid var(--ai-launch-color,#d93025)!important;border-radius:50%!important;background:transparent!important;color:var(--ai-launch-color,#d93025)!important;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+       .launch:hover{border-color:#d93025!important;background:#d9302512!important;color:#b3261e!important}
        .launch.has-answer{font-size:17px!important;letter-spacing:.03em}
        .launch.dragging{cursor:grabbing}
        ${markdownCss}
@@ -1732,7 +1732,7 @@
       host.style.setProperty('--ai-ink-strong', inkFrom(bg, 0.88, 1));
       host.style.setProperty('--ai-btn', inkFrom(bg, uiCfg.dim ? 0.24 : 0.84, uiCfg.dim ? idleAlpha : 1));
       host.style.setProperty('--ai-btn-strong', inkFrom(bg, 0.84, 1));
-      host.style.setProperty('--ai-launch-opacity', uiCfg.dim ? '0.85' : '1');
+      host.style.setProperty('--ai-launch-color', uiCfg.dim ? inkFrom(bg, 0.24, idleAlpha) : '#d93025');
       host.style.setProperty('--ai-halo', dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)');
 
       // Panel dùng màu đục, tương phản rõ; không dùng màu chữ mờ của thẻ nổi.
