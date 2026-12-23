@@ -1,8 +1,7 @@
 // ==UserScript==
-// @name         AI Study Assistant + Wayground Bypass
+// @name         AI Study Assistant
 // @namespace    local.study.assistant
 // @version      1.4.28
-// @description  AI Study: tự đọc câu hỏi (kèm ảnh) và tự hỏi AI khi chuyển câu; nút và thẻ đáp án không nền, kéo thả được, màu chữ theo theme trang + bỏ chặn anti-cheat của Wayground
 // @author       local
 // @match        https://*/*
 // @match        http://localhost/*
@@ -257,7 +256,7 @@
       @media print{.ai-markdown .table-scroll,.ai-markdown pre{overflow:visible}.ai-markdown pre{white-space:pre-wrap}.ai-markdown h1,.ai-markdown h2,.ai-markdown h3{break-after:avoid}}
     `;
     root.innerHTML = `<style>
-      *{box-sizing:border-box} button,input,textarea{font:inherit} button{cursor:pointer;padding:8px 12px;border:1px solid #bbb;border-radius:7px;background:#fff;color:#182233} button.primary{background:#185abd;color:white;border:0} button:disabled{opacity:.5} .panel{width:min(360px,calc(100vw - 32px));max-height:75vh;overflow:auto;background:#fff;color:#182233;border:1px solid #ccc;border-radius:12px;padding:14px;box-shadow:0 6px 28px #0004;font:14px/1.5 system-ui,sans-serif;margin-bottom:8px} [hidden]{display:none!important} label{display:block;margin-top:8px} input,textarea{width:100%;padding:8px;border:1px solid #bbb;border-radius:6px;color:#182233;background:#fff} textarea{min-height:90px;resize:vertical} pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0 0} #auto-card pre{margin:1px 0 0} .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} small{color:#555}
+       *{box-sizing:border-box} button,input,textarea{font:inherit} button{cursor:pointer;padding:8px 12px;border:1px solid #bbb;border-radius:7px;background:#fff;color:#182233} button.primary{background:#185abd;color:white;border:0} button:disabled{opacity:.5} .panel{width:min(360px,calc(100vw - 32px));max-height:75vh;overflow:auto;background:#fff;color:#182233;border:1px solid #ccc;border-radius:12px;padding:14px;box-shadow:0 6px 28px #0004;font:14px/1.5 system-ui,sans-serif;margin-bottom:8px} [hidden]{display:none!important} label{display:block;margin-top:8px} input,textarea{width:100%;padding:8px;border:1px solid #bbb;border-radius:6px;color:#182233;background:#fff} textarea{min-height:90px;resize:vertical} pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:6px 0 0} .row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} small{color:#555}
       .panel{background:var(--ai-panel-bg,#fff);color:var(--ai-panel-text,#182233);border-color:var(--ai-panel-border,#ccc);color-scheme:var(--ai-panel-scheme,light)}
       .panel button,.panel input,.panel textarea{background:var(--ai-panel-surface,#fff);color:var(--ai-panel-text,#182233);border-color:var(--ai-panel-border,#bbb)}
       .panel button.primary{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}
@@ -269,29 +268,13 @@
       #attachments button{width:100%;padding:3px;font-size:12px;margin-top:4px}
       .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
       .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
-      /* Nút: chỉ chữ, không nền, kéo được */
-      .launch{float:right;text-shadow:0 0 3px var(--ai-halo,rgba(0,0,0,.35));padding:3px 6px!important;font-size:11px!important;line-height:1.2!important;border:0!important;border-radius:4px!important;background:transparent!important;color:var(--ai-btn,#8a8a8a)!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-      .launch:hover{opacity:1;color:var(--ai-btn-strong,#333)!important}
-      .launch.dragging{cursor:grabbing}
-      /* Thẻ đáp án: chỉ chữ, không nền, kéo được */
-      #auto-card{position:fixed;top:14px;right:14px;width:auto;max-width:min(160px,40vw);background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font:12px/1.3 system-ui,sans-serif;opacity:var(--ai-card-opacity,1);transition:opacity .18s;touch-action:none;user-select:none;-webkit-user-select:none;text-shadow:0 0 3px var(--ai-halo,rgba(0,0,0,.35))}
-      #auto-card:hover{opacity:1}
-      #auto-card.dragging{opacity:1;cursor:grabbing}
-      #auto-card .ac-head{display:flex;align-items:center;gap:6px;cursor:grab}
-      #auto-card .ac-head strong{flex:1;font-size:10px;font-weight:600;color:var(--ai-ink,#8a8a8a);letter-spacing:.02em;text-transform:uppercase}
-      #auto-card .ac-head button{padding:0 3px;font-size:10px;line-height:1.2;border:0;background:transparent;color:var(--ai-ink,#8a8a8a);opacity:var(--ai-card-button-opacity,1)}
-      #auto-card .ac-head button:hover{opacity:1;color:var(--ai-ink-strong,#333)}
-      #auto-card #ac-body{margin:0;font-size:20px;font-weight:800;letter-spacing:.08em;line-height:1.1;color:var(--ai-ink,#8a8a8a)}
-      #auto-card:hover #ac-body{color:var(--ai-ink-strong,#333)}
-      ${markdownCss}
-    </style>
-    <div id="auto-card" hidden>
-      <div class="ac-head"><strong id="ac-title">Đáp án</strong>
-        <button id="ac-copy" title="Chép đáp án">Chép</button>
-        <button id="ac-close" title="Ẩn">×</button>
-      </div>
-      <pre id="ac-body"></pre>
-    </div>
+       /* Nút tròn: hiện AI STUDY mặc định, đổi sang đáp án khi có kết quả. */
+       .launch{float:right;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid #d93025!important;border-radius:50%!important;background:transparent!important;color:#d93025!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+       .launch:hover{opacity:1;background:#d9302512!important;color:#b3261e!important}
+       .launch.has-answer{font-size:17px!important;letter-spacing:.03em}
+       .launch.dragging{cursor:grabbing}
+       ${markdownCss}
+     </style>
     <section class="panel" hidden>
       <strong>AI Study Assistant v1.4.25</strong>
       <div class="row" style="margin-top:8px">
@@ -332,10 +315,11 @@
       </div>
       <div id="result" aria-live="polite"></div>
     </section>
-    <button class="primary launch" id="launch">AI Study</button>`;
+     <button class="primary launch" id="launch" title="Mở AI Study Assistant">AI STUDY</button>`;
 
-    const $ = (id) => root.getElementById(id);
-    const panel = root.querySelector('.panel');
+     const $ = (id) => root.getElementById(id);
+     const panel = root.querySelector('.panel');
+     const launchBtn = $('launch');
     let manualImages = [];
     let pastingImages = false;
     let answerOnly = get('answerOnly', true) !== false;
@@ -870,10 +854,6 @@
      * PHẦN C — TỰ ĐỘNG ĐỌC CÂU HỎI + TỰ HỎI AI
      * ========================================================== */
 
-    const card = $('auto-card');
-    const cardBody = $('ac-body');
-    const cardTitle = $('ac-title');
-
     const AUTO_KEY = 'auto';
     const AUTO_SITE_KEY = 'auto-site:' + location.hostname;
     // Không kế thừa trạng thái bật chung cũ; mỗi hostname cần được cho phép riêng.
@@ -1297,25 +1277,23 @@
       return '?';
     };
 
-    // --- Hiển thị thẻ đáp án (chỉ đáp án, không giải thích) ---
+    // Đáp án dùng chung nút AI STUDY; trạng thái khác giữ nhãn mặc định.
     const showCard = (title, body) => {
-      cardTitle.textContent = title;
-      cardBody.textContent = body;
-      card.hidden = false;
-      card.classList.remove('stale');
+      if (title === 'ĐÁP ÁN:') {
+        launchBtn.textContent = body;
+        launchBtn.title = 'Đáp án: ' + body + '. Bấm để mở AI Study Assistant.';
+        launchBtn.classList.add('has-answer');
+      } else hideCard();
     };
-    const hideCard = () => { card.hidden = true; };
+    const hideCard = () => {
+      launchBtn.textContent = 'AI STUDY';
+      launchBtn.title = 'Mở AI Study Assistant';
+      launchBtn.classList.remove('has-answer');
+    };
 
     const showAutoAnswer = (_title, answer, options, answerKind) => {
       showCard('ĐÁP ÁN:', compactAnswer(answer, options, answerKind));
       if (!answerOnly) showExplanation(answer);
-    };
-
-    $('ac-close').onclick = hideCard;
-    $('ac-copy').onclick = () => {
-      const ok = copyText(cardBody.textContent || '');
-      $('ac-copy').textContent = ok ? 'Đã chép' : 'Lỗi';
-      setTimeout(() => { $('ac-copy').textContent = 'Chép'; }, 1500);
     };
 
     // --- Tô sáng lựa chọn khớp đáp án ---
@@ -1434,7 +1412,6 @@
         // Model không hỗ trợ ảnh: thử lại bằng chữ để vẫn có đáp án.
         if (imgs.length && /image|vision|multimodal|content|400|422/i.test(msg)) {
           try {
-            cardTitle.textContent = 'Đáp án (chữ)';
             const plain = await request(c, buildPrompt(found.text, found.options, null, onlyAnswers, found.answerKind), onlyAnswers ? 800 : 2500, onlyAnswers);
             cache.set(k, plain);
             saveHistory(found.text, plain, imageParts, found.options, onlyAnswers);
@@ -1595,7 +1572,7 @@
      * PHẦN D — GIAO DIỆN: KÉO THẢ + MÀU THEO THEME TRANG
      * ========================================================== */
     const UI_KEY = 'ui';
-    const uiCfg = Object.assign({ launch: null, card: null, dim: false }, get(UI_KEY, {}));
+    const uiCfg = Object.assign({ launch: null, dim: false }, get(UI_KEY, {}));
     const saveUi = () => put(UI_KEY, uiCfg);
 
     const viewport = () => ({
@@ -1740,7 +1717,7 @@
 
     const applyTheme = () => {
       let bg = null;
-      for (const el of [card.hidden ? null : card, $('launch')]) {
+      for (const el of [launchBtn]) {
         if (!el) continue;
         const hit = pageUnder(el);
         if (hit) bg = bgOf(hit);
@@ -1756,8 +1733,6 @@
       host.style.setProperty('--ai-btn', inkFrom(bg, uiCfg.dim ? 0.24 : 0.84, uiCfg.dim ? idleAlpha : 1));
       host.style.setProperty('--ai-btn-strong', inkFrom(bg, 0.84, 1));
       host.style.setProperty('--ai-launch-opacity', uiCfg.dim ? '0.85' : '1');
-      host.style.setProperty('--ai-card-opacity', uiCfg.dim ? '0.9' : '1');
-      host.style.setProperty('--ai-card-button-opacity', uiCfg.dim ? '0.7' : '1');
       host.style.setProperty('--ai-halo', dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)');
 
       // Panel dùng màu đục, tương phản rõ; không dùng màu chữ mờ của thẻ nổi.
@@ -1776,11 +1751,8 @@
     };
 
     // --- Gắn kéo thả + khôi phục vị trí đã lưu ---
-    const launchBtn = $('launch');
-    if (uiCfg.launch) place(launchBtn, clampToViewport(launchBtn, uiCfg.launch, 70, 20));
-    if (uiCfg.card) place(card, clampToViewport(card, uiCfg.card, 120, 44));
+    if (uiCfg.launch) place(launchBtn, clampToViewport(launchBtn, uiCfg.launch, 64, 64));
     makeDraggable(launchBtn, 'launch');
-    makeDraggable(card, 'card', { ignore: '.ac-head button' });
 
     $('dim-floating').checked = !!uiCfg.dim;
     $('dim-floating').onchange = () => {
@@ -1807,8 +1779,7 @@
     try {
       W.addEventListener('resize', () => {
         scheduleTheme();
-        if (uiCfg.launch) place(launchBtn, clampToViewport(launchBtn, uiCfg.launch, 70, 20));
-        if (uiCfg.card) place(card, clampToViewport(card, uiCfg.card, 120, 44));
+        if (uiCfg.launch) place(launchBtn, clampToViewport(launchBtn, uiCfg.launch, 64, 64));
       });
     } catch (e) { /* ignore */ }
     setInterval(scheduleTheme, 4000);
