@@ -229,7 +229,13 @@
 
     const host = document.createElement('div');
     host.id = '__ai_study_host__';
-    host.style.cssText = 'position:fixed!important;bottom:20px!important;right:16px!important;z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important';
+    host.style.setProperty('position', 'fixed', 'important');
+    host.style.setProperty('bottom', '20px', 'important');
+    host.style.setProperty('right', '16px', 'important');
+    host.style.setProperty('z-index', '2147483647', 'important');
+    host.style.setProperty('display', 'block', 'important');
+    host.style.setProperty('visibility', 'visible', 'important');
+    host.style.setProperty('opacity', '1', 'important');
     document.body.appendChild(host);
 
     const root = host.attachShadow({ mode: 'closed' });
@@ -1748,7 +1754,7 @@
       host.style.setProperty('--ai-btn-strong', inkFrom(bg, 0.84, 1));
       host.style.setProperty('--ai-launch-color', dimmed ? inkFrom(bg, 0.24, idleAlpha) : '#d93025');
       host.style.setProperty('--ai-launch-opacity', idleAlpha);
-      launchBtn.style.setProperty('opacity', String(idleAlpha));
+      launchBtn.style.setProperty('opacity', String(idleAlpha), 'important');
       host.style.setProperty('--ai-halo', dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)');
 
       // Panel dùng màu đục, tương phản rõ; không dùng màu chữ mờ của thẻ nổi.
@@ -1789,7 +1795,7 @@
       saveUi();
       applyTheme();
     };
-    launchBtn.addEventListener('pointerenter', () => launchBtn.style.setProperty('opacity', '1'));
+    launchBtn.addEventListener('pointerenter', () => launchBtn.style.setProperty('opacity', '1', 'important'));
     launchBtn.addEventListener('pointerleave', () => applyTheme());
     applyTheme();
     scheduleTheme();
