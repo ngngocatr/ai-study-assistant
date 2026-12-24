@@ -306,7 +306,7 @@
       </div>
        <label>Nội dung luyện tập</label>
        <textarea id="question" placeholder="Dán câu hỏi hoặc ảnh chụp màn hình tại đây (Ctrl+V)"></textarea>
-       <label class="dim-level" for="dim-level" title="Độ mờ của nút AI STUDY và đáp án nổi khi bật Làm mờ."><span>Độ mờ</span><input id="dim-level" type="range" min="10" max="100" step="5" value="20"><output id="dim-level-value">20%</output></label>
+       <label class="dim-level" for="dim-level" title="Kéo để chỉnh độ mờ nút AI STUDY và đáp án nổi."><span>Độ mờ</span><input id="dim-level" type="range" min="10" max="100" step="5" value="100"><output id="dim-level-value">100%</output></label>
         <small>Enter để phân tích; Shift+Enter để xuống dòng.</small>
        <small title="Khi phân tích, ảnh gửi đến API đã cấu hình và lưu trên máy cùng lời giải để xuất lịch sử. Cần model hỗ trợ ảnh.">Win+Shift+S → Ctrl+V hoặc chọn ảnh từ máy. Tối đa 3 ảnh, 6 MB/ảnh.</small>
        <div id="attachments" aria-label="Ảnh đính kèm" aria-live="polite"></div>
@@ -1578,7 +1578,7 @@
      * PHẦN D — GIAO DIỆN: KÉO THẢ + MÀU THEO THEME TRANG
      * ========================================================== */
     const UI_KEY = 'ui';
-    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 20 }, get(UI_KEY, {}));
+    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 100 }, get(UI_KEY, {}));
     const saveUi = () => put(UI_KEY, uiCfg);
 
     const viewport = () => ({
@@ -1731,16 +1731,16 @@
       }
       if (!bg) bg = bgOf(document.body) || bgOf(document.documentElement);
       if (!bg) bg = { r: 255, g: 255, b: 255, a: 1 };
-      // Chỉ giảm tương phản và độ đục khi người dùng bật Làm mờ.
       const dark = luminance(bg) < 0.5;
-      const idleAlpha = Math.min(1, Math.max(0.1, Number(uiCfg.dimLevel) / 100 || 0.2));
-      host.style.setProperty('--ai-ink', inkFrom(bg, uiCfg.dim ? 0.28 : 0.88, uiCfg.dim ? idleAlpha : 1));
+      const idleAlpha = Math.min(1, Math.max(0.1, Number(uiCfg.dimLevel) / 100 || 1));
+      const dimmed = idleAlpha < 1;
+      host.style.setProperty('--ai-ink', inkFrom(bg, dimmed ? 0.28 : 0.88, dimmed ? idleAlpha : 1));
       host.style.setProperty('--ai-ink-strong', inkFrom(bg, 0.88, 1));
-      host.style.setProperty('--ai-btn', inkFrom(bg, uiCfg.dim ? 0.24 : 0.84, uiCfg.dim ? idleAlpha : 1));
+      host.style.setProperty('--ai-btn', inkFrom(bg, dimmed ? 0.24 : 0.84, dimmed ? idleAlpha : 1));
       host.style.setProperty('--ai-btn-strong', inkFrom(bg, 0.84, 1));
-      host.style.setProperty('--ai-launch-color', uiCfg.dim ? inkFrom(bg, 0.24, idleAlpha) : '#d93025');
-      host.style.setProperty('--ai-launch-opacity', uiCfg.dim ? idleAlpha : 1);
-      launchBtn.style.setProperty('opacity', uiCfg.dim ? String(idleAlpha) : '1', 'important');
+      host.style.setProperty('--ai-launch-color', dimmed ? inkFrom(bg, 0.24, idleAlpha) : '#d93025');
+      host.style.setProperty('--ai-launch-opacity', idleAlpha);
+      launchBtn.style.setProperty('opacity', String(idleAlpha), 'important');
       host.style.setProperty('--ai-halo', dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)');
 
       // Panel dùng màu đục, tương phản rõ; không dùng màu chữ mờ của thẻ nổi.
@@ -1765,6 +1765,9 @@
     $('dim-floating').checked = !!uiCfg.dim;
     $('dim-floating').onchange = () => {
       uiCfg.dim = $('dim-floating').checked;
+      uiCfg.dimLevel = uiCfg.dim ? 20 : 100;
+      $('dim-level').value = uiCfg.dimLevel;
+      $('dim-level-value').value = uiCfg.dimLevel + '%';
       saveUi();
       applyTheme();
     };
@@ -1772,8 +1775,8 @@
     $('dim-level-value').value = uiCfg.dimLevel + '%';
     $('dim-level').oninput = () => {
       uiCfg.dimLevel = Number($('dim-level').value);
-      uiCfg.dim = true;
-      $('dim-floating').checked = true;
+      uiCfg.dim = uiCfg.dimLevel < 100;
+      $('dim-floating').checked = uiCfg.dim;
       $('dim-level-value').value = uiCfg.dimLevel + '%';
       saveUi();
       applyTheme();
