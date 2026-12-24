@@ -283,11 +283,12 @@
        .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
          .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}.main-tabs{display:flex;gap:6px;margin:10px 0}.main-tabs button{flex:1}.main-tabs button.active{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.config-section{margin-top:14px;padding-top:10px;border-top:1px solid var(--ai-panel-border,#bbb)}.config-section h2{font-size:14px;margin:0 0 4px}.shortcut-row{display:grid;grid-template-columns:1fr minmax(110px,auto);align-items:center;gap:8px;margin-top:8px}.shortcut-row label{margin:0}.shortcut-picker{position:relative}.shortcut-input{width:100%;margin:0;text-align:center;cursor:pointer}.shortcut-menu{position:absolute;z-index:2;right:0;top:calc(100% + 4px);width:min(330px,calc(100vw - 48px));padding:8px;border:1px solid var(--ai-panel-border,#bbb);border-radius:8px;background:var(--ai-panel-bg,#fff);box-shadow:0 5px 18px #0003}.shortcut-menu small{display:block;margin-bottom:6px}.shortcut-keys{display:flex;flex-wrap:wrap;gap:4px}.shortcut-key{min-width:31px;padding:4px 6px;font-size:12px}.shortcut-key.selected{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-menu .row{margin-top:8px}.shortcut-menu .row button{padding:4px 7px;font-size:12px}
        /* Nút tròn: hiện AI STUDY mặc định, đổi sang đáp án khi có kết quả. */
-       .launch{float:right;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid var(--ai-launch-color,#d93025)!important;border-radius:50%!important;background:transparent!important;color:var(--ai-launch-color,#d93025)!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-       .launch:hover{opacity:1;border-color:#d93025!important;background:#d9302512!important;color:#b3261e!important}
-       .launch.has-answer{font-size:17px!important;letter-spacing:.03em}
-       .launch.has-fill-answer{width:auto;min-width:64px;max-width:180px;height:auto;min-height:40px;padding:8px 12px!important;border-radius:10px!important;font-size:14px!important;line-height:1.25!important}
-       .launch.dragging{cursor:grabbing}
+        .launch{float:right;position:relative;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid var(--ai-launch-color,#d93025)!important;border-radius:50%!important;background:transparent!important;color:var(--ai-launch-color,#d93025)!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+        .launch:hover{opacity:1;border-color:#d93025!important;background:#d9302512!important;color:#b3261e!important}
+        .launch.has-answer{font-size:17px!important;letter-spacing:.03em}
+        .launch.has-fill-answer{width:auto;min-width:64px;max-width:180px;height:auto;min-height:40px;padding:8px 12px!important;border-radius:10px!important;font-size:14px!important;line-height:1.25!important}
+        .launch.dragging{cursor:grabbing}
+        .launch.activity-watch::after,.launch.activity-reading::after,.launch.activity-asking::after,.launch.activity-error::after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;border:1px solid var(--ai-halo,#fff);border-radius:50%;background:#20a35a;box-shadow:0 0 0 0 rgba(32,163,90,.55);pointer-events:none}.launch.activity-watch::after{animation:ai-watch 2s ease-out infinite}.launch.activity-reading::after{background:#1689e8;animation:ai-reading .7s ease-out infinite}.launch.activity-asking::after{background:#e5a000;animation:ai-reading .7s ease-out infinite}.launch.activity-error::after{background:#d93025;animation:ai-error 1s steps(2,end) infinite}@keyframes ai-watch{70%{box-shadow:0 0 0 7px rgba(32,163,90,0)}}@keyframes ai-reading{70%{box-shadow:0 0 0 8px rgba(22,137,232,0)}}@keyframes ai-error{50%{opacity:.2}}
        ${markdownCss}
      </style>
     <section class="panel" hidden>
@@ -1246,6 +1247,7 @@
       while (questionRoot && (found.options || []).some((option) => !questionRoot.contains(option.el))) questionRoot = questionRoot.parentElement;
       const current = found ? found.signature : '';
       if (current !== lastSig) {
+        if (autoCfg.enabled) setActivity('reading');
         lastSig = current;
         askedSig = '';
         pendingFound = null;
@@ -1338,6 +1340,13 @@
       launchBtn.title = 'Mở AI Study Assistant';
       launchBtn.classList.remove('has-answer');
       launchBtn.classList.remove('has-fill-answer');
+    };
+
+    let activity = '';
+    const setActivity = (state) => {
+      activity = state;
+      launchBtn.classList.remove('activity-watch', 'activity-reading', 'activity-asking', 'activity-error');
+      if (state) launchBtn.classList.add('activity-' + state);
     };
 
     const showAutoAnswer = (_title, answer, options, answerKind) => {
@@ -1434,6 +1443,7 @@
       recentCalls.push(Date.now());
 
       inFlight = true;
+      setActivity('asking');
       showCard(imgs.length ? 'Đang hỏi (có ảnh)' : 'Đang hỏi', '…');
       let imageParts = [];
       try {
@@ -1469,6 +1479,7 @@
           } catch (e2) { /* rơi xuống dưới */ }
         }
         if (isCurrentQuestion(s)) showCard('Lỗi', msg.slice(0, 40));
+        if (isCurrentQuestion(s)) setActivity('error');
         return 'started';
       } finally {
         inFlight = false;
@@ -1476,7 +1487,7 @@
           const pf = pendingFound;
           pendingFound = null;
           if (pf.signature === lastSig) schedule(300);
-        }
+        } else if (autoCfg.enabled && activity !== 'error') setActivity('watch');
       }
     };
 
@@ -1574,11 +1585,13 @@
       saveAuto();
       updateWatch();
       if (autoCfg.enabled) {
+        setActivity('watch');
         lastSig = '';
         askedSig = '';
         schedule();
         $('result').textContent = 'Tự động: BẬT trên ' + location.hostname + '. Đang đọc câu hỏi trên trang.';
       } else {
+        setActivity('');
         lastSig = '';
         askedSig = '';
         pendingFound = null;
@@ -2047,18 +2060,19 @@
     document.addEventListener('visibilitychange', () => {
       updateWatch();
       if (document.hidden) {
+        setActivity('');
         pendingFound = null;
         hideCard();
         clearHighlight();
       } else {
         askedSig = '';
-        if (autoCfg.enabled) { observeQuestion(); schedule(); }
+        if (autoCfg.enabled) { setActivity('watch'); observeQuestion(); schedule(); }
         scheduleTheme();
       }
     });
     updateWatch();
 
-    if (autoCfg.enabled) schedule();
+    if (autoCfg.enabled) { setActivity('watch'); schedule(); }
   }
 
   // Script chạy ở document-start nên panel phải chờ DOM.
