@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Study Assistant
 // @namespace    local.study.assistant
-// @version      1.4.28
+// @version      1.4.30
 // @author       local
 // @match        https://*/*
 // @match        http://localhost/*
@@ -281,7 +281,7 @@
       #attachments button{width:100%;padding:3px;font-size:12px;margin-top:4px}
        .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
        .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
-        .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}.config-tabs{display:flex;gap:6px;margin-top:10px}.config-tabs button.active{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-row{display:grid;grid-template-columns:1fr minmax(110px,auto);align-items:center;gap:8px;margin-top:8px}.shortcut-row label{margin:0}.shortcut-row input{margin:0;text-align:center;cursor:pointer}
+        .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}.config-tabs{display:flex;gap:6px;margin-top:10px}.config-tabs button.active{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-row{display:grid;grid-template-columns:1fr minmax(110px,auto);align-items:center;gap:8px;margin-top:8px}.shortcut-row label{margin:0}.shortcut-picker{position:relative}.shortcut-input{width:100%;margin:0;text-align:center;cursor:pointer}.shortcut-menu{position:absolute;z-index:2;right:0;top:calc(100% + 4px);width:min(330px,calc(100vw - 48px));padding:8px;border:1px solid var(--ai-panel-border,#bbb);border-radius:8px;background:var(--ai-panel-bg,#fff);box-shadow:0 5px 18px #0003}.shortcut-menu small{display:block;margin-bottom:6px}.shortcut-keys{display:flex;flex-wrap:wrap;gap:4px}.shortcut-key{min-width:31px;padding:4px 6px;font-size:12px}.shortcut-key.selected{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-menu .row{margin-top:8px}.shortcut-menu .row button{padding:4px 7px;font-size:12px}
        /* Nút tròn: hiện AI STUDY mặc định, đổi sang đáp án khi có kết quả. */
        .launch{float:right;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid var(--ai-launch-color,#d93025)!important;border-radius:50%!important;background:transparent!important;color:var(--ai-launch-color,#d93025)!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
        .launch:hover{opacity:1;border-color:#d93025!important;background:#d9302512!important;color:#b3261e!important}
@@ -291,7 +291,7 @@
        ${markdownCss}
      </style>
     <section class="panel" hidden>
-       <strong>AI Study Assistant v1.4.29</strong>
+       <strong>AI Study Assistant v1.4.30</strong>
       <div class="row" style="margin-top:8px">
         <label class="chk" title="Chỉ tự đọc và gửi câu hỏi trên hostname hiện tại; website khác phải được bật riêng."><input type="checkbox" id="auto"> Tự động trên web này</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
@@ -323,10 +323,10 @@
            <div class="row"><button id="save">Lưu cấu hình</button></div>
          </div>
          <div id="config-shortcuts" hidden>
-           <small>Bấm ô, rồi nhấn tổ hợp phím mới. Phím tắt không chạy khi đang nhập nội dung.</small>
-           <div class="shortcut-row"><label for="shortcut-zero">Độ mờ 0%</label><input id="shortcut-zero" readonly aria-label="Phím tắt độ mờ 0%"></div>
-           <div class="shortcut-row"><label for="shortcut-full">Độ mờ 100%</label><input id="shortcut-full" readonly aria-label="Phím tắt độ mờ 100%"></div>
-           <div class="shortcut-row"><label for="shortcut-toggle">Ẩn/hiện logo</label><input id="shortcut-toggle" readonly aria-label="Phím tắt ẩn hoặc hiện logo"></div>
+           <small>Bấm ô rồi gõ tổ hợp, hoặc bấm mũi tên để chọn. Browser cần một phím chính kèm Ctrl, Alt, Shift hoặc Meta.</small>
+           <div class="shortcut-row"><label for="shortcut-zero">Độ mờ 0%</label><div class="shortcut-picker"><button id="shortcut-zero" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-zero-menu" class="shortcut-menu" hidden></div></div></div>
+           <div class="shortcut-row"><label for="shortcut-full">Độ mờ 100%</label><div class="shortcut-picker"><button id="shortcut-full" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-full-menu" class="shortcut-menu" hidden></div></div></div>
+           <div class="shortcut-row"><label for="shortcut-toggle">Ẩn/hiện logo</label><div class="shortcut-picker"><button id="shortcut-toggle" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-toggle-menu" class="shortcut-menu" hidden></div></div></div>
            <div class="row"><button id="reset-shortcuts" type="button">Khôi phục mặc định</button></div>
          </div>
        </div>
@@ -1849,9 +1849,11 @@
       return parts.join('+');
     };
     const refreshShortcutInputs = () => {
-      $('shortcut-zero').value = shortcutLabel(uiCfg.shortcuts.zero);
-      $('shortcut-full').value = shortcutLabel(uiCfg.shortcuts.full);
-      $('shortcut-toggle').value = shortcutLabel(uiCfg.shortcuts.toggle);
+      [['shortcut-zero', 'zero'], ['shortcut-full', 'full'], ['shortcut-toggle', 'toggle']].forEach(([id, key]) => {
+        const label = shortcutLabel(uiCfg.shortcuts[key]) || 'Chọn phím tắt';
+        $(id).textContent = label + ' ▾';
+        $(id).title = label;
+      });
     };
     const setDimLevel = (value) => {
       uiCfg.dimLevel = value;
@@ -1862,8 +1864,85 @@
       saveUi();
       applyTheme();
     };
+    const shortcutParts = (shortcut) => String(shortcut || '').split('+').filter(Boolean);
+    const shortcutFromParts = (parts) => parts.filter(Boolean).join('+');
+    const shortcutKeys = [
+      ['Ctrl', 'Ctrl'], ['Alt', 'Alt'], ['Shift', 'Shift'], ['Meta', 'Meta'],
+      ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((key) => ['Key' + key, key]),
+      ...'0123456789'.split('').map((key) => ['Digit' + key, key]),
+      ...['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'].map((key) => [key, key]),
+      ['Escape', 'Esc'], ['Tab', 'Tab'], ['CapsLock', 'Caps'], ['Space', 'Space'], ['Enter', 'Enter'], ['Backspace', 'Backspace'], ['Delete', 'Delete'], ['Insert', 'Insert'], ['Pause', 'Pause'], ['PrintScreen', 'PrtSc'], ['ScrollLock', 'Scroll'],
+      ['ArrowUp', 'Up'], ['ArrowDown', 'Down'], ['ArrowLeft', 'Left'], ['ArrowRight', 'Right'], ['Home', 'Home'], ['End', 'End'], ['PageUp', 'PgUp'], ['PageDown', 'PgDn'],
+      ...'0123456789'.split('').map((key) => ['Numpad' + key, 'Num ' + key]), ['NumpadAdd', 'Num +'], ['NumpadSubtract', 'Num -'], ['NumpadMultiply', 'Num *'], ['NumpadDivide', 'Num /'], ['NumpadDecimal', 'Num .'], ['NumpadEnter', 'Num Enter'],
+      ['Minus', '-'], ['Equal', '='], ['BracketLeft', '['], ['BracketRight', ']'], ['Backslash', '\\'], ['Semicolon', ';'], ['Quote', "'"], ['Backquote', '`'], ['Comma', ','], ['Period', '.'], ['Slash', '/']
+    ];
+    const modifierKeys = new Set(['Ctrl', 'Alt', 'Shift', 'Meta']);
+    const renderShortcutMenu = (id, key) => {
+      const menu = $(id + '-menu');
+      const parts = shortcutParts(uiCfg.shortcuts[key]);
+      menu.replaceChildren();
+      const hint = document.createElement('small');
+      hint.textContent = 'Chọn Ctrl/Alt/Shift/Meta, rồi chọn một phím chính.';
+      const keys = document.createElement('div');
+      keys.className = 'shortcut-keys';
+      shortcutKeys.forEach(([code, label]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'shortcut-key';
+        button.textContent = label;
+        button.classList.toggle('selected', parts.includes(code));
+        button.onclick = () => {
+          let next = shortcutParts(uiCfg.shortcuts[key]);
+          if (modifierKeys.has(code)) next = next.includes(code) ? next.filter((part) => part !== code) : [...next.filter((part) => modifierKeys.has(part)), code, ...next.filter((part) => !modifierKeys.has(part))];
+          else next = [...next.filter((part) => modifierKeys.has(part)), code];
+          uiCfg.shortcuts[key] = shortcutFromParts(next);
+          saveUi();
+          refreshShortcutInputs();
+          renderShortcutMenu(id, key);
+        };
+        keys.appendChild(button);
+      });
+      const actions = document.createElement('div');
+      actions.className = 'row';
+      const clearLast = document.createElement('button');
+      clearLast.type = 'button';
+      clearLast.textContent = 'Xóa phím cuối';
+      clearLast.onclick = () => {
+        const next = shortcutParts(uiCfg.shortcuts[key]);
+        next.pop();
+        uiCfg.shortcuts[key] = shortcutFromParts(next);
+        saveUi();
+        refreshShortcutInputs();
+        renderShortcutMenu(id, key);
+      };
+      const clearAll = document.createElement('button');
+      clearAll.type = 'button';
+      clearAll.textContent = 'Xóa hết';
+      clearAll.onclick = () => {
+        uiCfg.shortcuts[key] = '';
+        saveUi();
+        refreshShortcutInputs();
+        renderShortcutMenu(id, key);
+      };
+      actions.append(clearLast, clearAll);
+      menu.append(hint, keys, actions);
+    };
     const bindShortcutInput = (id, key) => {
-      $(id).dataset.shortcutKey = key;
+      const button = $(id);
+      button.dataset.shortcutKey = key;
+      button.onclick = () => {
+        const menu = $(id + '-menu');
+        const open = menu.hidden;
+        ['shortcut-zero', 'shortcut-full', 'shortcut-toggle'].forEach((other) => {
+          $(other + '-menu').hidden = true;
+          $(other).setAttribute('aria-expanded', 'false');
+        });
+        if (open) {
+          renderShortcutMenu(id, key);
+          menu.hidden = false;
+          button.setAttribute('aria-expanded', 'true');
+        }
+      };
     };
     bindShortcutInput('shortcut-zero', 'zero');
     bindShortcutInput('shortcut-full', 'full');
@@ -1893,7 +1972,7 @@
     };
     refreshShortcutInputs();
     handleShortcutKey = (event) => {
-      if (event.repeat || event.isComposing || event.keyCode === 229 || root.activeElement?.matches('input,textarea,[contenteditable="true"]')) return false;
+      if (event.repeat || event.isComposing || event.keyCode === 229 || root.activeElement?.matches('input,textarea,[contenteditable="true"]') || root.activeElement?.dataset?.shortcutKey) return false;
       const shortcut = shortcutFromEvent(event);
       if (!shortcut) return false;
       if (shortcut === uiCfg.shortcuts.zero) setDimLevel(0);
