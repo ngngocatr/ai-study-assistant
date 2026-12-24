@@ -341,9 +341,9 @@
            <div class="shortcut-row"><label for="shortcut-zero">Độ mờ 0%</label><div class="shortcut-picker"><button id="shortcut-zero" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-zero-menu" class="shortcut-menu" hidden></div></div></div>
            <div class="shortcut-row"><label for="shortcut-full">Độ mờ 100%</label><div class="shortcut-picker"><button id="shortcut-full" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-full-menu" class="shortcut-menu" hidden></div></div></div>
             <div class="shortcut-row"><label for="shortcut-toggle">Ẩn/hiện logo</label><div class="shortcut-picker"><button id="shortcut-toggle" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-toggle-menu" class="shortcut-menu" hidden></div></div></div>
-            <div class="shortcut-row"><label for="shortcut-capture">Đọc canvas khi giữ</label><div class="shortcut-picker"><button id="shortcut-capture" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-capture-menu" class="shortcut-menu" hidden></div></div></div>
+            <div class="shortcut-row"><label for="shortcut-capture">Đọc câu hỏi khi giữ</label><div class="shortcut-picker"><button id="shortcut-capture" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-capture-menu" class="shortcut-menu" hidden></div></div></div>
             <label for="capture-hold">Thời gian giữ <output id="capture-hold-value">600 ms</output></label><input id="capture-hold" type="range" min="300" max="2000" step="100" value="600">
-            <small>Desktop: giữ phím tắt. Điện thoại: nhấn giữ logo AI STUDY. Chỉ gửi canvas đang thấy; canvas bị chặn CORS sẽ bị bỏ qua.</small>
+            <small>Desktop: giữ phím tắt. Điện thoại: nhấn giữ logo AI STUDY. Ưu tiên đọc câu hỏi HTML; nếu không thấy, thử canvas đang hiện.</small>
             <div class="row"><button id="reset-shortcuts" type="button">Khôi phục mặc định</button></div>
           </div>
        </div>
@@ -551,10 +551,16 @@
         $('ask').disabled = busy;
       }
     };
-    const captureVisibleCanvases = async () => {
+    const captureQuestion = async () => {
       if (busy || pastingImages) return;
       if (manualImages.length) {
-        $('result').textContent = 'Xử lý hoặc xóa ảnh đang đính kèm trước khi đọc canvas.';
+        $('result').textContent = 'Xử lý hoặc xóa ảnh đang đính kèm trước khi đọc câu hỏi.';
+        return;
+      }
+      const found = readQuestion();
+      if (found?.text) {
+        $('question').value = buildPrompt(found.text, found.options, null, answerOnly, found.answerKind);
+        $('ask').click();
         return;
       }
       const viewport = { width: W.innerWidth || 0, height: W.innerHeight || 0 };
@@ -576,7 +582,7 @@
         } catch (error) { /* Canvas chứa ảnh cross-origin không thể xuất. */ }
       }
       if (!images.length) {
-        $('result').textContent = 'Không xuất được canvas đang thấy. Canvas có thể không có ảnh hoặc bị chặn CORS.';
+        $('result').textContent = 'Không tìm thấy câu hỏi HTML hoặc canvas có thể đọc được.';
         return;
       }
       manualImages = images;
@@ -2052,7 +2058,7 @@
       captureHoldTimer = setTimeout(() => {
         captureHoldTimer = null;
         captureTriggered = true;
-        captureVisibleCanvases();
+        captureQuestion();
       }, uiCfg.captureHoldMs);
     };
     launchBtn.addEventListener('pointerdown', (event) => {
