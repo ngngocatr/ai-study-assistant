@@ -1779,7 +1779,7 @@
     $('dim-floating').checked = !!uiCfg.dim;
     $('dim-floating').onchange = () => {
       uiCfg.dim = $('dim-floating').checked;
-      uiCfg.dimLevel = uiCfg.dim ? 20 : 100;
+      uiCfg.dimLevel = uiCfg.dim ? 65 : 100;
       $('dim-level').value = uiCfg.dimLevel;
       $('dim-level-value').value = uiCfg.dimLevel + '%';
       saveUi();
