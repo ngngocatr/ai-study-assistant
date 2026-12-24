@@ -353,8 +353,9 @@
      const $ = (id) => root.getElementById(id);
      const panel = root.querySelector('.panel');
      const launchBtn = $('launch');
-    let manualImages = [];
-    let pastingImages = false;
+     let manualImages = [];
+     let pastingImages = false;
+     let heldQuestion = null;
     let answerOnly = get('answerOnly', true) !== false;
     let modeVersion = 0;
 
@@ -559,7 +560,8 @@
       }
       const found = readQuestion();
       if (found?.text) {
-        $('question').value = buildPrompt(found.text, found.options, null, answerOnly, found.answerKind);
+        heldQuestion = found;
+        $('question').value = found.text;
         $('ask').click();
         return;
       }
@@ -778,6 +780,8 @@
       if (busy || pastingImages) return;
       const q = $('question').value.trim();
       const images = manualImages.slice();
+      const captured = heldQuestion;
+      const options = captured?.options || [];
       const onlyAnswers = answerOnly;
       const version = modeVersion;
       const c = get('config', {});
@@ -791,19 +795,21 @@
       $('ask').disabled = true;
       $('result').textContent = 'Đang phân tích...';
       try {
-        const content = images.length ? buildPrompt(q || 'Phân tích và giải câu hỏi trong ảnh đính kèm.', [], images, onlyAnswers) : q;
+        const content = images.length ? buildPrompt(q || 'Phân tích và giải câu hỏi trong ảnh đính kèm.', options, images, onlyAnswers, captured?.answerKind) : (captured ? buildPrompt(q, options, null, onlyAnswers, captured.answerKind) : q);
         const answer = await request(c, content, onlyAnswers ? undefined : 2500, onlyAnswers);
         if (version === modeVersion) {
-          if (onlyAnswers) $('result').textContent = compactAnswer(answer);
+          if (captured) showAutoAnswer('Đáp án', answer, options, captured.answerKind);
+          else if (onlyAnswers) $('result').textContent = compactAnswer(answer);
           else showExplanation(answer);
         }
-        saveHistory(q || '[Câu hỏi trong ảnh đính kèm]', answer, images, [], onlyAnswers);
+        saveHistory(q || '[Câu hỏi trong ảnh đính kèm]', answer, images, options, onlyAnswers);
         manualImages = [];
         renderAttachments();
       } catch (e) {
         if (version === modeVersion) $('result').textContent = 'Lỗi: ' + e.message;
       } finally {
         busy = false;
+        heldQuestion = null;
         $('ask').disabled = false;
         if (autoCfg.enabled && activity !== 'error') setActivity('watch');
       }
