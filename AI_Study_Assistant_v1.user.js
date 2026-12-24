@@ -32,7 +32,7 @@
   // Đăng ký ở document-start để phím tắt của trang không chặn nhập trong panel.
     for (const type of ['keydown', 'keypress', 'keyup', 'beforeinput', 'paste']) {
       W.addEventListener(type, (event) => {
-        if (type === 'keydown' && handleShortcutKey && handleShortcutKey(event)) {
+        if ((type === 'keydown' || type === 'keyup') && handleShortcutKey && handleShortcutKey(event)) {
           event.preventDefault();
           event.stopImmediatePropagation();
           return;
@@ -233,6 +233,7 @@
 
     let selected = '';
     let busy = false;
+    let captureTriggered = false;
 
     const host = document.createElement('div');
     host.id = '__ai_study_host__';
@@ -339,8 +340,11 @@
            <small>Bấm ô rồi gõ tổ hợp, hoặc bấm mũi tên để chọn. Browser cần một phím chính kèm Ctrl, Alt, Shift hoặc Meta.</small>
            <div class="shortcut-row"><label for="shortcut-zero">Độ mờ 0%</label><div class="shortcut-picker"><button id="shortcut-zero" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-zero-menu" class="shortcut-menu" hidden></div></div></div>
            <div class="shortcut-row"><label for="shortcut-full">Độ mờ 100%</label><div class="shortcut-picker"><button id="shortcut-full" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-full-menu" class="shortcut-menu" hidden></div></div></div>
-           <div class="shortcut-row"><label for="shortcut-toggle">Ẩn/hiện logo</label><div class="shortcut-picker"><button id="shortcut-toggle" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-toggle-menu" class="shortcut-menu" hidden></div></div></div>
-           <div class="row"><button id="reset-shortcuts" type="button">Khôi phục mặc định</button></div>
+            <div class="shortcut-row"><label for="shortcut-toggle">Ẩn/hiện logo</label><div class="shortcut-picker"><button id="shortcut-toggle" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-toggle-menu" class="shortcut-menu" hidden></div></div></div>
+            <div class="shortcut-row"><label for="shortcut-capture">Đọc canvas khi giữ</label><div class="shortcut-picker"><button id="shortcut-capture" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-capture-menu" class="shortcut-menu" hidden></div></div></div>
+            <label for="capture-hold">Thời gian giữ <output id="capture-hold-value">600 ms</output></label><input id="capture-hold" type="range" min="300" max="2000" step="100" value="600">
+            <small>Desktop: giữ phím tắt. Điện thoại: nhấn giữ logo AI STUDY. Chỉ gửi canvas đang thấy; canvas bị chặn CORS sẽ bị bỏ qua.</small>
+            <div class="row"><button id="reset-shortcuts" type="button">Khôi phục mặc định</button></div>
           </div>
        </div>
     </section>
@@ -547,6 +551,41 @@
         $('ask').disabled = busy;
       }
     };
+    const captureVisibleCanvases = async () => {
+      if (busy || pastingImages) return;
+      if (manualImages.length) {
+        $('result').textContent = 'Xử lý hoặc xóa ảnh đang đính kèm trước khi đọc canvas.';
+        return;
+      }
+      const viewport = { width: W.innerWidth || 0, height: W.innerHeight || 0 };
+      const canvases = Array.from(document.querySelectorAll('canvas')).filter((canvas) => {
+        if (isOurs(canvas) || !isVisible(canvas)) return false;
+        const box = canvas.getBoundingClientRect();
+        return box.width >= 40 && box.height >= 40 && box.right > 0 && box.bottom > 0 && box.left < viewport.width && box.top < viewport.height;
+      }).sort((a, b) => {
+        const aa = a.getBoundingClientRect();
+        const bb = b.getBoundingClientRect();
+        return (bb.width * bb.height) - (aa.width * aa.height);
+      }).slice(0, MAX_IMAGES);
+      const images = [];
+      for (const canvas of canvases) {
+        try {
+          const image = canvas.toDataURL('image/png');
+          const bytes = Math.floor((image.length - image.indexOf(',') - 1) * 0.75);
+          if (image.startsWith('data:image/png;base64,') && bytes <= MAX_IMG_BYTES) images.push(image);
+        } catch (error) { /* Canvas chứa ảnh cross-origin không thể xuất. */ }
+      }
+      if (!images.length) {
+        $('result').textContent = 'Không xuất được canvas đang thấy. Canvas có thể không có ảnh hoặc bị chặn CORS.';
+        return;
+      }
+      manualImages = images;
+      renderAttachments();
+      const previous = $('question').value;
+      $('question').value = 'Đọc và giải câu hỏi trong ảnh canvas đính kèm.';
+      $('ask').click();
+      $('question').value = previous;
+    };
     const handledPasteEvents = new WeakSet();
     handlePanelPaste = (event) => {
       if (handledPasteEvents.has(event)) return;
@@ -619,7 +658,10 @@
       return u.href;
     }
 
-    $('launch').onclick = () => { if (panel.hidden) open(); else panel.hidden = true; };
+    $('launch').onclick = () => {
+      if (captureTriggered) { captureTriggered = false; return; }
+      if (panel.hidden) open(); else panel.hidden = true;
+    };
     $('close').onclick = () => { panel.hidden = true; };
     $('study-tab').onclick = showStudy;
     $('settings-tab').onclick = showSettings;
@@ -739,6 +781,7 @@
         return;
       }
       busy = true;
+      setActivity('asking');
       $('ask').disabled = true;
       $('result').textContent = 'Đang phân tích...';
       try {
@@ -756,6 +799,7 @@
       } finally {
         busy = false;
         $('ask').disabled = false;
+        if (autoCfg.enabled && activity !== 'error') setActivity('watch');
       }
     };
 
@@ -1635,9 +1679,10 @@
     const defaultShortcuts = {
       zero: 'Alt+Digit0',
       full: 'Alt+Digit1',
-      toggle: 'Alt+KeyH'
+      toggle: 'Alt+KeyH',
+      capture: 'Alt+KeyC'
     };
-    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 100, launchHidden: false, shortcuts: defaultShortcuts, dimControlVersion: 4 }, get(UI_KEY, {}));
+    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 100, launchHidden: false, shortcuts: defaultShortcuts, captureHoldMs: 600, dimControlVersion: 4 }, get(UI_KEY, {}));
     // Khôi phục nút về góc dưới phải sau thay đổi cơ chế độ mờ và kích thước.
     if (uiCfg.dimControlVersion !== 4) {
       uiCfg.dim = false;
@@ -1864,7 +1909,7 @@
       return parts.join('+');
     };
     const refreshShortcutInputs = () => {
-      [['shortcut-zero', 'zero'], ['shortcut-full', 'full'], ['shortcut-toggle', 'toggle']].forEach(([id, key]) => {
+      [['shortcut-zero', 'zero'], ['shortcut-full', 'full'], ['shortcut-toggle', 'toggle'], ['shortcut-capture', 'capture']].forEach(([id, key]) => {
         const label = shortcutLabel(uiCfg.shortcuts[key]) || 'Chọn phím tắt';
         $(id).textContent = label + ' ▾';
         $(id).title = label;
@@ -1948,7 +1993,7 @@
       button.onclick = () => {
         const menu = $(id + '-menu');
         const open = menu.hidden;
-        ['shortcut-zero', 'shortcut-full', 'shortcut-toggle'].forEach((other) => {
+        ['shortcut-zero', 'shortcut-full', 'shortcut-toggle', 'shortcut-capture'].forEach((other) => {
           $(other + '-menu').hidden = true;
           $(other).setAttribute('aria-expanded', 'false');
         });
@@ -1962,6 +2007,7 @@
     bindShortcutInput('shortcut-zero', 'zero');
     bindShortcutInput('shortcut-full', 'full');
     bindShortcutInput('shortcut-toggle', 'toggle');
+    bindShortcutInput('shortcut-capture', 'capture');
     captureShortcutInput = (event) => {
       const input = root.activeElement;
       const key = input?.dataset?.shortcutKey;
@@ -1986,10 +2032,46 @@
       refreshShortcutInputs();
     };
     refreshShortcutInputs();
+    uiCfg.captureHoldMs = Math.max(300, Math.min(2000, Number(uiCfg.captureHoldMs) || 600));
+    $('capture-hold').value = uiCfg.captureHoldMs;
+    $('capture-hold-value').value = uiCfg.captureHoldMs + ' ms';
+    $('capture-hold').oninput = () => {
+      uiCfg.captureHoldMs = Number($('capture-hold').value);
+      $('capture-hold-value').value = uiCfg.captureHoldMs + ' ms';
+      saveUi();
+    };
+    let captureHoldTimer = null;
+    const stopCanvasCaptureHold = () => {
+      clearTimeout(captureHoldTimer);
+      captureHoldTimer = null;
+      if (!busy && activity === 'reading') setActivity(autoCfg.enabled ? 'watch' : '');
+    };
+    const startCanvasCaptureHold = () => {
+      if (captureHoldTimer || busy || pastingImages) return;
+      setActivity('reading');
+      captureHoldTimer = setTimeout(() => {
+        captureHoldTimer = null;
+        captureTriggered = true;
+        captureVisibleCanvases();
+      }, uiCfg.captureHoldMs);
+    };
+    launchBtn.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse') startCanvasCaptureHold();
+    });
+    launchBtn.addEventListener('pointerup', stopCanvasCaptureHold);
+    launchBtn.addEventListener('pointercancel', stopCanvasCaptureHold);
+    launchBtn.addEventListener('pointermove', stopCanvasCaptureHold);
     handleShortcutKey = (event) => {
-      if (event.repeat || event.isComposing || event.keyCode === 229 || root.activeElement?.matches('input,textarea,[contenteditable="true"]') || root.activeElement?.dataset?.shortcutKey) return false;
+      if (event.isComposing || event.keyCode === 229 || root.activeElement?.matches('input,textarea,[contenteditable="true"]') || root.activeElement?.dataset?.shortcutKey) return false;
       const shortcut = shortcutFromEvent(event);
+      const captureKey = shortcutParts(uiCfg.shortcuts.capture).find((part) => !modifierKeys.has(part));
+      if ((shortcut && shortcut === uiCfg.shortcuts.capture) || (event.type === 'keyup' && event.code === captureKey)) {
+        if (event.type === 'keydown' && !event.repeat) startCanvasCaptureHold();
+        else if (event.type === 'keyup') stopCanvasCaptureHold();
+        return true;
+      }
       if (!shortcut) return false;
+      if (event.type !== 'keydown' || event.repeat) return false;
       if (shortcut === uiCfg.shortcuts.zero) setDimLevel(0);
       else if (shortcut === uiCfg.shortcuts.full) setDimLevel(100);
       else if (shortcut === uiCfg.shortcuts.toggle) {
