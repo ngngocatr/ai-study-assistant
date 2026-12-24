@@ -27,9 +27,15 @@
 
     let handlePanelKey = null;
     let handlePanelPaste = null;
+    let handleShortcutKey = null;
   // Đăng ký ở document-start để phím tắt của trang không chặn nhập trong panel.
     for (const type of ['keydown', 'keypress', 'keyup', 'beforeinput', 'paste']) {
       W.addEventListener(type, (event) => {
+        if (type === 'keydown' && handleShortcutKey && handleShortcutKey(event)) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          return;
+        }
         const host = document.getElementById('__ai_study_host__');
         if (host && event.composedPath().includes(host)) {
           if (handlePanelKey) handlePanelKey(event);
@@ -274,7 +280,7 @@
       #attachments button{width:100%;padding:3px;font-size:12px;margin-top:4px}
        .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
        .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
-       .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}
+        .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}.config-tabs{display:flex;gap:6px;margin-top:10px}.config-tabs button.active{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-row{display:grid;grid-template-columns:1fr minmax(110px,auto);align-items:center;gap:8px;margin-top:8px}.shortcut-row label{margin:0}.shortcut-row input{margin:0;text-align:center;cursor:pointer}
        /* Nút tròn: hiện AI STUDY mặc định, đổi sang đáp án khi có kết quả. */
        .launch{float:right;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid var(--ai-launch-color,#d93025)!important;border-radius:50%!important;background:transparent!important;color:var(--ai-launch-color,#d93025)!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
        .launch:hover{opacity:1;border-color:#d93025!important;background:#d9302512!important;color:#b3261e!important}
@@ -284,7 +290,7 @@
        ${markdownCss}
      </style>
     <section class="panel" hidden>
-      <strong>AI Study Assistant v1.4.25</strong>
+       <strong>AI Study Assistant v1.4.29</strong>
       <div class="row" style="margin-top:8px">
         <label class="chk" title="Chỉ tự đọc và gửi câu hỏi trên hostname hiện tại; website khác phải được bật riêng."><input type="checkbox" id="auto"> Tự động trên web này</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
@@ -300,21 +306,34 @@
         <button id="export" title="Sao lưu dữ liệu lịch sử dạng JSON">Xuất JSON</button>
         <button id="close">Đóng</button>
       </div>
-      <div id="config" hidden>
-        <label>Base URL hoặc endpoint</label>
-        <input id="url" type="url" placeholder="https://api.example.org/v1">
-        <label>API key</label>
-        <input id="key" type="password" autocomplete="off">
-        <label>Model</label>
-        <input id="model" placeholder="Tên model của provider">
-        <small id="vision-hint">Phân tích ảnh cần model hỗ trợ vision.</small>
-        <div class="row"><button id="save">Lưu cấu hình</button></div>
-      </div>
+       <div id="config" hidden>
+         <div class="config-tabs" role="tablist">
+           <button id="config-api-tab" type="button" class="active" role="tab" aria-selected="true">API</button>
+           <button id="config-shortcuts-tab" type="button" role="tab" aria-selected="false">Phím tắt</button>
+         </div>
+         <div id="config-api">
+           <label>Base URL hoặc endpoint</label>
+           <input id="url" type="url" placeholder="https://api.example.org/v1">
+           <label>API key</label>
+           <input id="key" type="password" autocomplete="off">
+           <label>Model</label>
+           <input id="model" placeholder="Tên model của provider">
+           <small id="vision-hint">Phân tích ảnh cần model hỗ trợ vision.</small>
+           <div class="row"><button id="save">Lưu cấu hình</button></div>
+         </div>
+         <div id="config-shortcuts" hidden>
+           <small>Bấm ô, rồi nhấn tổ hợp phím mới. Phím tắt không chạy khi đang nhập nội dung.</small>
+           <div class="shortcut-row"><label for="shortcut-zero">Độ mờ 0%</label><input id="shortcut-zero" readonly aria-label="Phím tắt độ mờ 0%"></div>
+           <div class="shortcut-row"><label for="shortcut-full">Độ mờ 100%</label><input id="shortcut-full" readonly aria-label="Phím tắt độ mờ 100%"></div>
+           <div class="shortcut-row"><label for="shortcut-toggle">Ẩn/hiện logo</label><input id="shortcut-toggle" readonly aria-label="Phím tắt ẩn hoặc hiện logo"></div>
+           <div class="row"><button id="reset-shortcuts" type="button">Khôi phục mặc định</button></div>
+         </div>
+       </div>
        <label>Nội dung luyện tập</label>
        <textarea id="question" placeholder="Dán câu hỏi hoặc ảnh chụp màn hình tại đây (Ctrl+V)"></textarea>
         <small>Enter để phân tích; Shift+Enter để xuống dòng.</small>
        <small title="Khi phân tích, ảnh gửi đến API đã cấu hình và lưu trên máy cùng lời giải để xuất lịch sử. Cần model hỗ trợ ảnh.">Win+Shift+S → Ctrl+V hoặc chọn ảnh từ máy. Tối đa 3 ảnh, 6 MB/ảnh.</small>
-       <label class="dim-level" for="dim-level" title="Kéo để chỉnh độ mờ nút AI STUDY và đáp án nổi."><span>Độ mờ</span><input id="dim-level" type="range" min="10" max="100" step="5" value="100"><output id="dim-level-value">100%</output></label>
+       <label class="dim-level" for="dim-level" title="Kéo để chỉnh độ mờ nút AI STUDY và đáp án nổi."><span>Độ mờ</span><input id="dim-level" type="range" min="0" max="100" step="5" value="100"><output id="dim-level-value">100%</output></label>
        <div id="attachments" aria-label="Ảnh đính kèm" aria-live="polite"></div>
        <div class="row">
          <button class="primary" id="ask">Phân tích</button>
@@ -575,6 +594,16 @@
       $('config').hidden = false;
     }
 
+    const showConfigTab = (tab) => {
+      const shortcuts = tab === 'shortcuts';
+      $('config-api').hidden = shortcuts;
+      $('config-shortcuts').hidden = !shortcuts;
+      $('config-api-tab').classList.toggle('active', !shortcuts);
+      $('config-shortcuts-tab').classList.toggle('active', shortcuts);
+      $('config-api-tab').setAttribute('aria-selected', String(!shortcuts));
+      $('config-shortcuts-tab').setAttribute('aria-selected', String(shortcuts));
+    };
+
     function endpoint(raw) {
       const u = new URL(raw.trim());
       if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) {
@@ -588,6 +617,8 @@
     $('launch').onclick = () => { if (panel.hidden) open(); else panel.hidden = true; };
     $('close').onclick = () => { panel.hidden = true; };
     $('settings').onclick = showConfig;
+    $('config-api-tab').onclick = () => showConfigTab('api');
+    $('config-shortcuts-tab').onclick = () => showConfigTab('shortcuts');
     document.addEventListener('pointerdown', (event) => {
       if (!panel.hidden && !event.composedPath().includes(host)) panel.hidden = true;
     }, true);
@@ -1584,15 +1615,23 @@
      * PHẦN D — GIAO DIỆN: KÉO THẢ + MÀU THEO THEME TRANG
      * ========================================================== */
     const UI_KEY = 'ui';
-    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 100, dimControlVersion: 3 }, get(UI_KEY, {}));
+    const defaultShortcuts = {
+      zero: 'Alt+Digit0',
+      full: 'Alt+Digit1',
+      toggle: 'Alt+KeyH'
+    };
+    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 100, launchHidden: false, shortcuts: defaultShortcuts, dimControlVersion: 4 }, get(UI_KEY, {}));
     // Khôi phục nút về góc dưới phải sau thay đổi cơ chế độ mờ và kích thước.
-    if (uiCfg.dimControlVersion !== 3) {
+    if (uiCfg.dimControlVersion !== 4) {
       uiCfg.dim = false;
       uiCfg.dimLevel = 100;
       uiCfg.launch = null;
-      uiCfg.dimControlVersion = 3;
+      uiCfg.launchHidden = false;
+      uiCfg.shortcuts = defaultShortcuts;
+      uiCfg.dimControlVersion = 4;
       put(UI_KEY, uiCfg);
     }
+    uiCfg.shortcuts = Object.assign({}, defaultShortcuts, uiCfg.shortcuts);
     const saveUi = () => put(UI_KEY, uiCfg);
 
     const viewport = () => ({
@@ -1746,7 +1785,7 @@
       if (!bg) bg = bgOf(document.body) || bgOf(document.documentElement);
       if (!bg) bg = { r: 255, g: 255, b: 255, a: 1 };
       const dark = luminance(bg) < 0.5;
-      const idleAlpha = Math.min(1, Math.max(0.1, Number(uiCfg.dimLevel) / 100 || 1));
+      const idleAlpha = Math.min(1, Math.max(0, Number(uiCfg.dimLevel) / 100 || 0));
       const dimmed = idleAlpha < 1;
       host.style.setProperty('--ai-ink', inkFrom(bg, dimmed ? 0.28 : 0.88, dimmed ? idleAlpha : 1));
       host.style.setProperty('--ai-ink-strong', inkFrom(bg, 0.88, 1));
@@ -1754,7 +1793,8 @@
       host.style.setProperty('--ai-btn-strong', inkFrom(bg, 0.84, 1));
       host.style.setProperty('--ai-launch-color', dimmed ? inkFrom(bg, 0.24, idleAlpha) : '#d93025');
       host.style.setProperty('--ai-launch-opacity', idleAlpha);
-      launchBtn.style.setProperty('opacity', String(idleAlpha), 'important');
+      launchBtn.style.setProperty('opacity', uiCfg.launchHidden ? '0' : String(idleAlpha), 'important');
+      launchBtn.style.setProperty('pointer-events', uiCfg.launchHidden ? 'none' : 'auto', 'important');
       host.style.setProperty('--ai-halo', dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)');
 
       // Panel dùng màu đục, tương phản rõ; không dùng màu chữ mờ của thẻ nổi.
@@ -1778,12 +1818,7 @@
 
     $('dim-floating').checked = !!uiCfg.dim;
     $('dim-floating').onchange = () => {
-      uiCfg.dim = $('dim-floating').checked;
-      uiCfg.dimLevel = uiCfg.dim ? 65 : 100;
-      $('dim-level').value = uiCfg.dimLevel;
-      $('dim-level-value').value = uiCfg.dimLevel + '%';
-      saveUi();
-      applyTheme();
+      setDimLevel($('dim-floating').checked ? 65 : 100);
     };
     $('dim-level').value = uiCfg.dimLevel;
     $('dim-level-value').value = uiCfg.dimLevel + '%';
@@ -1795,7 +1830,76 @@
       saveUi();
       applyTheme();
     };
-    launchBtn.addEventListener('pointerenter', () => launchBtn.style.setProperty('opacity', '1', 'important'));
+    const shortcutLabel = (shortcut) => String(shortcut).split('+').map((part) => {
+      if (/^Digit\d$/.test(part)) return part.slice(-1);
+      if (/^Key[A-Z]$/.test(part)) return part.slice(-1);
+      return { Escape: 'Esc', Space: 'Space', Enter: 'Enter' }[part] || part;
+    }).join(' + ');
+    const shortcutFromEvent = (event) => {
+      if (event.key === 'Escape') return '';
+      if (['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return null;
+      const parts = [];
+      if (event.ctrlKey) parts.push('Ctrl');
+      if (event.altKey) parts.push('Alt');
+      if (event.shiftKey) parts.push('Shift');
+      if (event.metaKey) parts.push('Meta');
+      parts.push(event.code);
+      return parts.join('+');
+    };
+    const refreshShortcutInputs = () => {
+      $('shortcut-zero').value = shortcutLabel(uiCfg.shortcuts.zero);
+      $('shortcut-full').value = shortcutLabel(uiCfg.shortcuts.full);
+      $('shortcut-toggle').value = shortcutLabel(uiCfg.shortcuts.toggle);
+    };
+    const setDimLevel = (value) => {
+      uiCfg.dimLevel = value;
+      uiCfg.dim = value < 100;
+      $('dim-floating').checked = uiCfg.dim;
+      $('dim-level').value = value;
+      $('dim-level-value').value = value + '%';
+      saveUi();
+      applyTheme();
+    };
+    const bindShortcutInput = (id, key) => {
+      $(id).addEventListener('keydown', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const shortcut = shortcutFromEvent(event);
+        if (shortcut === null) return;
+        if (!shortcut) {
+          $(id).blur();
+          refreshShortcutInputs();
+          return;
+        }
+        uiCfg.shortcuts[key] = shortcut;
+        saveUi();
+        refreshShortcutInputs();
+        $(id).blur();
+      });
+    };
+    bindShortcutInput('shortcut-zero', 'zero');
+    bindShortcutInput('shortcut-full', 'full');
+    bindShortcutInput('shortcut-toggle', 'toggle');
+    $('reset-shortcuts').onclick = () => {
+      uiCfg.shortcuts = Object.assign({}, defaultShortcuts);
+      saveUi();
+      refreshShortcutInputs();
+    };
+    refreshShortcutInputs();
+    handleShortcutKey = (event) => {
+      if (event.repeat || event.isComposing || event.keyCode === 229 || root.activeElement?.matches('input,textarea,[contenteditable="true"]')) return false;
+      const shortcut = shortcutFromEvent(event);
+      if (!shortcut) return false;
+      if (shortcut === uiCfg.shortcuts.zero) setDimLevel(0);
+      else if (shortcut === uiCfg.shortcuts.full) setDimLevel(100);
+      else if (shortcut === uiCfg.shortcuts.toggle) {
+        uiCfg.launchHidden = !uiCfg.launchHidden;
+        saveUi();
+        applyTheme();
+      } else return false;
+      return true;
+    };
+    launchBtn.addEventListener('pointerenter', () => { if (!uiCfg.launchHidden) launchBtn.style.setProperty('opacity', '1', 'important'); });
     launchBtn.addEventListener('pointerleave', () => applyTheme());
     applyTheme();
     scheduleTheme();
