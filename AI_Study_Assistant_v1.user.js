@@ -1578,7 +1578,14 @@
      * PHẦN D — GIAO DIỆN: KÉO THẢ + MÀU THEO THEME TRANG
      * ========================================================== */
     const UI_KEY = 'ui';
-    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 100 }, get(UI_KEY, {}));
+    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 100, dimControlVersion: 2 }, get(UI_KEY, {}));
+    // Bản thanh trượt mới: khôi phục nút rõ để không giữ mức mờ cũ khó nhìn thấy.
+    if (uiCfg.dimControlVersion !== 2) {
+      uiCfg.dim = false;
+      uiCfg.dimLevel = 100;
+      uiCfg.dimControlVersion = 2;
+      put(UI_KEY, uiCfg);
+    }
     const saveUi = () => put(UI_KEY, uiCfg);
 
     const viewport = () => ({
@@ -1740,7 +1747,7 @@
       host.style.setProperty('--ai-btn-strong', inkFrom(bg, 0.84, 1));
       host.style.setProperty('--ai-launch-color', dimmed ? inkFrom(bg, 0.24, idleAlpha) : '#d93025');
       host.style.setProperty('--ai-launch-opacity', idleAlpha);
-      launchBtn.style.setProperty('opacity', String(idleAlpha), 'important');
+      launchBtn.style.setProperty('opacity', String(idleAlpha));
       host.style.setProperty('--ai-halo', dark ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.7)');
 
       // Panel dùng màu đục, tương phản rõ; không dùng màu chữ mờ của thẻ nổi.
@@ -1781,6 +1788,8 @@
       saveUi();
       applyTheme();
     };
+    launchBtn.addEventListener('pointerenter', () => launchBtn.style.setProperty('opacity', '1'));
+    launchBtn.addEventListener('pointerleave', () => applyTheme());
     applyTheme();
     scheduleTheme();
 
