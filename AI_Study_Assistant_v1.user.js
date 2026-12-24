@@ -282,7 +282,7 @@
       #attachments button{width:100%;padding:3px;font-size:12px;margin-top:4px}
        .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
        .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
-         .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}.main-tabs{display:flex;gap:6px;margin:10px 0}.main-tabs button{flex:1}.main-tabs button.active{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.config-section{margin-top:14px;padding-top:10px;border-top:1px solid var(--ai-panel-border,#bbb)}.config-section h2{font-size:14px;margin:0 0 4px}.shortcut-row{display:grid;grid-template-columns:1fr minmax(110px,auto);align-items:center;gap:8px;margin-top:8px}.shortcut-row label{margin:0}.shortcut-picker{position:relative}.shortcut-input{width:100%;margin:0;text-align:center;cursor:pointer}.shortcut-menu{position:absolute;z-index:2;right:0;top:calc(100% + 4px);width:min(330px,calc(100vw - 48px));padding:8px;border:1px solid var(--ai-panel-border,#bbb);border-radius:8px;background:var(--ai-panel-bg,#fff);box-shadow:0 5px 18px #0003}.shortcut-menu small{display:block;margin-bottom:6px}.shortcut-keys{display:flex;flex-wrap:wrap;gap:4px}.shortcut-key{min-width:31px;padding:4px 6px;font-size:12px}.shortcut-key.selected{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-menu .row{margin-top:8px}.shortcut-menu .row button{padding:4px 7px;font-size:12px}
+          .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}.main-tabs{display:flex;gap:6px;margin:10px 0}.main-tabs button{flex:1}.main-tabs button.active{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.config-section{margin-top:14px;padding-top:10px;border-top:1px solid var(--ai-panel-border,#bbb)}.config-section h2{font-size:14px;margin:0 0 4px}.model-picker{display:flex;position:relative}.model-picker input{min-width:0}.model-picker button{margin-left:6px;padding:6px 10px}.model-history-menu{position:absolute;z-index:3;left:0;right:0;top:calc(100% + 4px);padding:4px;border:1px solid var(--ai-panel-border,#bbb);border-radius:7px;background:var(--ai-panel-bg,#fff);box-shadow:0 5px 18px #0003}.model-history-menu button{display:block;width:100%;padding:7px;text-align:left;border:0;border-radius:4px}.model-history-menu button:hover{background:var(--ai-panel-surface,#f3f4f6)}.model-history-menu small{display:block;padding:5px}.shortcut-row{display:grid;grid-template-columns:1fr minmax(110px,auto);align-items:center;gap:8px;margin-top:8px}.shortcut-row label{margin:0}.shortcut-picker{position:relative}.shortcut-input{width:100%;margin:0;text-align:center;cursor:pointer}.shortcut-menu{position:absolute;z-index:2;right:0;top:calc(100% + 4px);width:min(330px,calc(100vw - 48px));padding:8px;border:1px solid var(--ai-panel-border,#bbb);border-radius:8px;background:var(--ai-panel-bg,#fff);box-shadow:0 5px 18px #0003}.shortcut-menu small{display:block;margin-bottom:6px}.shortcut-keys{display:flex;flex-wrap:wrap;gap:4px}.shortcut-key{min-width:31px;padding:4px 6px;font-size:12px}.shortcut-key.selected{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-menu .row{margin-top:8px}.shortcut-menu .row button{padding:4px 7px;font-size:12px}
        /* Nút tròn: hiện AI STUDY mặc định, đổi sang đáp án khi có kết quả. */
         .launch{float:right;position:relative;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:visible;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid var(--ai-launch-color,#d93025)!important;border-radius:50%!important;background:transparent!important;color:var(--ai-launch-color,#d93025)!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
         .launch:hover{opacity:1;border-color:#d93025!important;background:#d9302512!important;color:#b3261e!important}
@@ -331,8 +331,7 @@
            <label>API key</label>
            <input id="key" type="password" autocomplete="off">
             <label for="model">Model</label>
-            <input id="model" list="model-history" placeholder="Tên model của provider">
-            <datalist id="model-history"></datalist>
+            <div class="model-picker"><input id="model" placeholder="Tên model của provider"><button id="model-history-toggle" type="button" aria-label="Chọn model đã dùng" aria-expanded="false">▾</button><div id="model-history-menu" class="model-history-menu" hidden></div></div>
             <small id="vision-hint">Phân tích ảnh cần model hỗ trợ vision.</small>
             <div class="row"><button id="save">Lưu cấu hình</button></div>
           </div>
@@ -651,12 +650,24 @@
 
     const renderModelHistory = () => {
       const models = get('modelHistory', []);
-      const list = $('model-history');
-      list.replaceChildren();
+      const menu = $('model-history-menu');
+      menu.replaceChildren();
+      if (!models.length) {
+        const empty = document.createElement('small');
+        empty.textContent = 'Chưa có model đã lưu.';
+        menu.appendChild(empty);
+        return;
+      }
       models.forEach((model) => {
-        const option = document.createElement('option');
-        option.value = model;
-        list.appendChild(option);
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.textContent = model;
+        option.onclick = () => {
+          $('model').value = model;
+          $('model-history-menu').hidden = true;
+          $('model-history-toggle').setAttribute('aria-expanded', 'false');
+        };
+        menu.appendChild(option);
       });
     };
 
@@ -686,6 +697,13 @@
     $('close').onclick = () => { panel.hidden = true; };
     $('study-tab').onclick = showStudy;
     $('settings-tab').onclick = showSettings;
+    $('model-history-toggle').onclick = () => {
+      const menu = $('model-history-menu');
+      const open = menu.hidden;
+      if (open) renderModelHistory();
+      menu.hidden = !open;
+      $('model-history-toggle').setAttribute('aria-expanded', String(open));
+    };
     document.addEventListener('pointerdown', (event) => {
       if (!panel.hidden && !event.composedPath().includes(host)) panel.hidden = true;
     }, true);
