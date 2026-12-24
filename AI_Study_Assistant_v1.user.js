@@ -266,8 +266,9 @@
       #attachments figure{margin:0;width:96px}
       #attachments img{display:block;width:96px;height:72px;object-fit:contain;border:1px solid var(--ai-panel-border,#bbb);border-radius:6px}
       #attachments button{width:100%;padding:3px;font-size:12px;margin-top:4px}
-      .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
-      .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
+       .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
+       .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
+       .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}
        /* Nút tròn: hiện AI STUDY mặc định, đổi sang đáp án khi có kết quả. */
        .launch{float:right;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid var(--ai-launch-color,#d93025)!important;border-radius:50%!important;background:transparent!important;color:var(--ai-launch-color,#d93025)!important;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
        .launch:hover{border-color:#d93025!important;background:#d9302512!important;color:#b3261e!important}
@@ -303,9 +304,10 @@
         <small id="vision-hint">Phân tích ảnh cần model hỗ trợ vision.</small>
         <div class="row"><button id="save">Lưu cấu hình</button></div>
       </div>
-      <label>Nội dung luyện tập</label>
+       <label>Nội dung luyện tập</label>
        <textarea id="question" placeholder="Dán câu hỏi hoặc ảnh chụp màn hình tại đây (Ctrl+V)"></textarea>
-       <small>Enter để phân tích; Shift+Enter để xuống dòng.</small>
+       <label class="dim-level" for="dim-level" title="Độ mờ của nút AI STUDY và đáp án nổi khi bật Làm mờ."><span>Độ mờ</span><input id="dim-level" type="range" min="10" max="100" step="5" value="45"><output id="dim-level-value">45%</output></label>
+        <small>Enter để phân tích; Shift+Enter để xuống dòng.</small>
        <small title="Khi phân tích, ảnh gửi đến API đã cấu hình và lưu trên máy cùng lời giải để xuất lịch sử. Cần model hỗ trợ ảnh.">Win+Shift+S → Ctrl+V hoặc chọn ảnh từ máy. Tối đa 3 ảnh, 6 MB/ảnh.</small>
        <div id="attachments" aria-label="Ảnh đính kèm" aria-live="polite"></div>
        <div class="row">
@@ -1576,7 +1578,7 @@
      * PHẦN D — GIAO DIỆN: KÉO THẢ + MÀU THEO THEME TRANG
      * ========================================================== */
     const UI_KEY = 'ui';
-    const uiCfg = Object.assign({ launch: null, dim: false }, get(UI_KEY, {}));
+    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 45 }, get(UI_KEY, {}));
     const saveUi = () => put(UI_KEY, uiCfg);
 
     const viewport = () => ({
@@ -1731,7 +1733,7 @@
       if (!bg) bg = { r: 255, g: 255, b: 255, a: 1 };
       // Chỉ giảm tương phản và độ đục khi người dùng bật Làm mờ.
       const dark = luminance(bg) < 0.5;
-      const idleAlpha = dark ? 0.32 : 0.46;
+      const idleAlpha = Math.min(1, Math.max(0.1, Number(uiCfg.dimLevel) / 100 || 0.45));
       host.style.setProperty('--ai-ink', inkFrom(bg, uiCfg.dim ? 0.28 : 0.88, uiCfg.dim ? idleAlpha : 1));
       host.style.setProperty('--ai-ink-strong', inkFrom(bg, 0.88, 1));
       host.style.setProperty('--ai-btn', inkFrom(bg, uiCfg.dim ? 0.24 : 0.84, uiCfg.dim ? idleAlpha : 1));
@@ -1761,6 +1763,14 @@
     $('dim-floating').checked = !!uiCfg.dim;
     $('dim-floating').onchange = () => {
       uiCfg.dim = $('dim-floating').checked;
+      saveUi();
+      applyTheme();
+    };
+    $('dim-level').value = uiCfg.dimLevel;
+    $('dim-level-value').value = uiCfg.dimLevel + '%';
+    $('dim-level').oninput = () => {
+      uiCfg.dimLevel = Number($('dim-level').value);
+      $('dim-level-value').value = uiCfg.dimLevel + '%';
       saveUi();
       applyTheme();
     };
