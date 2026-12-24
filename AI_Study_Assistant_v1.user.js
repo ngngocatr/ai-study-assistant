@@ -330,8 +330,9 @@
            <input id="url" type="url" placeholder="https://api.example.org/v1">
            <label>API key</label>
            <input id="key" type="password" autocomplete="off">
-           <label>Model</label>
-           <input id="model" placeholder="Tên model của provider">
+            <label for="model">Model</label>
+            <input id="model" list="model-history" placeholder="Tên model của provider">
+            <datalist id="model-history"></datalist>
             <small id="vision-hint">Phân tích ảnh cần model hỗ trợ vision.</small>
             <div class="row"><button id="save">Lưu cấu hình</button></div>
           </div>
@@ -639,6 +640,7 @@
       $('url').value = c.url || '';
       $('key').value = c.key || '';
       $('model').value = c.model || '';
+      renderModelHistory();
       $('study-view').hidden = true;
       $('settings-view').hidden = false;
       $('study-tab').classList.remove('active');
@@ -646,6 +648,17 @@
       $('study-tab').setAttribute('aria-selected', 'false');
       $('settings-tab').setAttribute('aria-selected', 'true');
     }
+
+    const renderModelHistory = () => {
+      const models = get('modelHistory', []);
+      const list = $('model-history');
+      list.replaceChildren();
+      models.forEach((model) => {
+        const option = document.createElement('option');
+        option.value = model;
+        list.appendChild(option);
+      });
+    };
 
     const showStudy = () => {
       $('study-view').hidden = false;
@@ -690,6 +703,8 @@
         endpoint(url);
         if (!key || !model) throw Error('Nhập API key và model.');
         put('config', { url, key, model });
+        put('modelHistory', [model, ...get('modelHistory', []).filter((item) => item !== model)].slice(0, 20));
+        renderModelHistory();
         showStudy();
         $('key').value = '';
         $('result').textContent = 'Đã lưu cấu hình.';
