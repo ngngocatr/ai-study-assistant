@@ -312,9 +312,9 @@
       </div>
        <label>Nội dung luyện tập</label>
        <textarea id="question" placeholder="Dán câu hỏi hoặc ảnh chụp màn hình tại đây (Ctrl+V)"></textarea>
-       <label class="dim-level" for="dim-level" title="Kéo để chỉnh độ mờ nút AI STUDY và đáp án nổi."><span>Độ mờ</span><input id="dim-level" type="range" min="10" max="100" step="5" value="100"><output id="dim-level-value">100%</output></label>
         <small>Enter để phân tích; Shift+Enter để xuống dòng.</small>
        <small title="Khi phân tích, ảnh gửi đến API đã cấu hình và lưu trên máy cùng lời giải để xuất lịch sử. Cần model hỗ trợ ảnh.">Win+Shift+S → Ctrl+V hoặc chọn ảnh từ máy. Tối đa 3 ảnh, 6 MB/ảnh.</small>
+       <label class="dim-level" for="dim-level" title="Kéo để chỉnh độ mờ nút AI STUDY và đáp án nổi."><span>Độ mờ</span><input id="dim-level" type="range" min="10" max="100" step="5" value="100"><output id="dim-level-value">100%</output></label>
        <div id="attachments" aria-label="Ảnh đính kèm" aria-live="polite"></div>
        <div class="row">
          <button class="primary" id="ask">Phân tích</button>
