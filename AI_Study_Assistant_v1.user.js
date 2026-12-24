@@ -229,7 +229,7 @@
 
     const host = document.createElement('div');
     host.id = '__ai_study_host__';
-    host.style.cssText = 'position:fixed;bottom:20px;right:16px;z-index:2147483647';
+    host.style.cssText = 'position:fixed!important;bottom:20px!important;right:16px!important;z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important';
     document.body.appendChild(host);
 
     const root = host.attachShadow({ mode: 'closed' });
@@ -1578,12 +1578,13 @@
      * PHẦN D — GIAO DIỆN: KÉO THẢ + MÀU THEO THEME TRANG
      * ========================================================== */
     const UI_KEY = 'ui';
-    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 100, dimControlVersion: 2 }, get(UI_KEY, {}));
-    // Bản thanh trượt mới: khôi phục nút rõ để không giữ mức mờ cũ khó nhìn thấy.
-    if (uiCfg.dimControlVersion !== 2) {
+    const uiCfg = Object.assign({ launch: null, dim: false, dimLevel: 100, dimControlVersion: 3 }, get(UI_KEY, {}));
+    // Khôi phục nút về góc dưới phải sau thay đổi cơ chế độ mờ và kích thước.
+    if (uiCfg.dimControlVersion !== 3) {
       uiCfg.dim = false;
       uiCfg.dimLevel = 100;
-      uiCfg.dimControlVersion = 2;
+      uiCfg.launch = null;
+      uiCfg.dimControlVersion = 3;
       put(UI_KEY, uiCfg);
     }
     const saveUi = () => put(UI_KEY, uiCfg);
