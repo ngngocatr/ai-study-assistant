@@ -281,7 +281,7 @@
       #attachments button{width:100%;padding:3px;font-size:12px;margin-top:4px}
        .chk{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px} .chk input{width:auto;margin:0;padding:0}
        .hl-color input{width:28px;height:24px;padding:1px;cursor:pointer}
-        .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}.config-tabs{display:flex;gap:6px;margin-top:10px}.config-tabs button.active{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-row{display:grid;grid-template-columns:1fr minmax(110px,auto);align-items:center;gap:8px;margin-top:8px}.shortcut-row label{margin:0}.shortcut-picker{position:relative}.shortcut-input{width:100%;margin:0;text-align:center;cursor:pointer}.shortcut-menu{position:absolute;z-index:2;right:0;top:calc(100% + 4px);width:min(330px,calc(100vw - 48px));padding:8px;border:1px solid var(--ai-panel-border,#bbb);border-radius:8px;background:var(--ai-panel-bg,#fff);box-shadow:0 5px 18px #0003}.shortcut-menu small{display:block;margin-bottom:6px}.shortcut-keys{display:flex;flex-wrap:wrap;gap:4px}.shortcut-key{min-width:31px;padding:4px 6px;font-size:12px}.shortcut-key.selected{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-menu .row{margin-top:8px}.shortcut-menu .row button{padding:4px 7px;font-size:12px}
+         .dim-level{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.dim-level input{flex:1;padding:0}.dim-level output{min-width:36px;text-align:right}.main-tabs{display:flex;gap:6px;margin:10px 0}.main-tabs button{flex:1}.main-tabs button.active{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.config-section{margin-top:14px;padding-top:10px;border-top:1px solid var(--ai-panel-border,#bbb)}.config-section h2{font-size:14px;margin:0 0 4px}.shortcut-row{display:grid;grid-template-columns:1fr minmax(110px,auto);align-items:center;gap:8px;margin-top:8px}.shortcut-row label{margin:0}.shortcut-picker{position:relative}.shortcut-input{width:100%;margin:0;text-align:center;cursor:pointer}.shortcut-menu{position:absolute;z-index:2;right:0;top:calc(100% + 4px);width:min(330px,calc(100vw - 48px));padding:8px;border:1px solid var(--ai-panel-border,#bbb);border-radius:8px;background:var(--ai-panel-bg,#fff);box-shadow:0 5px 18px #0003}.shortcut-menu small{display:block;margin-bottom:6px}.shortcut-keys{display:flex;flex-wrap:wrap;gap:4px}.shortcut-key{min-width:31px;padding:4px 6px;font-size:12px}.shortcut-key.selected{background:var(--ai-panel-text,#182233);color:var(--ai-panel-bg,#fff)}.shortcut-menu .row{margin-top:8px}.shortcut-menu .row button{padding:4px 7px;font-size:12px}
        /* Nút tròn: hiện AI STUDY mặc định, đổi sang đáp án khi có kết quả. */
        .launch{float:right;display:grid;place-items:center;width:64px;height:64px;padding:5px!important;text-align:center;overflow:hidden;overflow-wrap:anywhere;text-shadow:none;font-size:10px!important;font-weight:800;line-height:1.1!important;border:2px solid var(--ai-launch-color,#d93025)!important;border-radius:50%!important;background:transparent!important;color:var(--ai-launch-color,#d93025)!important;opacity:var(--ai-launch-opacity,1);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
        .launch:hover{opacity:1;border-color:#d93025!important;background:#d9302512!important;color:#b3261e!important}
@@ -291,8 +291,10 @@
        ${markdownCss}
      </style>
     <section class="panel" hidden>
-       <strong>AI Study Assistant v1.4.30</strong>
-      <div class="row" style="margin-top:8px">
+        <div class="row" style="align-items:center;margin-top:0"><strong>AI Study Assistant v1.4.31</strong><button id="close" style="margin-left:auto">Đóng</button></div>
+       <div class="main-tabs" role="tablist"><button id="study-tab" type="button" class="active" role="tab" aria-selected="true">Hỏi đáp</button><button id="settings-tab" type="button" role="tab" aria-selected="false">Cấu hình</button></div>
+       <div id="study-view">
+       <div class="row" style="margin-top:8px">
         <label class="chk" title="Chỉ tự đọc và gửi câu hỏi trên hostname hiện tại; website khác phải được bật riêng."><input type="checkbox" id="auto"> Tự động trên web này</label>
         <label class="chk"><input type="checkbox" id="hl"> Tô đáp án</label>
         <label class="chk hl-color" title="Đổi màu viền đáp án"><input type="color" id="hl-color" aria-label="Màu viền đáp án" value="#1e9e4a"></label>
@@ -301,34 +303,9 @@
       </div>
       <small title="Tự đọc và hỏi AI khi đổi câu. Lịch sử lưu tối đa 200 mục / 32 MB; tự bỏ mục cũ nhất khi đầy.">Tự đọc câu hỏi; xuất lịch sử để xem lời giải.</small>
       <div class="row"><label class="chk" title="Bỏ tích để giải thích nhanh trong bảng, kể cả câu tự luận. Nhập yêu cầu giải chi tiết khi cần."><input type="checkbox" id="answer-only" checked> Chỉ đáp án trắc nghiệm</label></div>
-      <div class="row">
-        <button id="settings">Cấu hình</button>
-        <button id="pdf">Xuất PDF</button>
-        <button id="export" title="Sao lưu dữ liệu lịch sử dạng JSON">Xuất JSON</button>
-        <button id="close">Đóng</button>
-      </div>
-       <div id="config" hidden>
-         <div class="config-tabs" role="tablist">
-           <button id="config-api-tab" type="button" class="active" role="tab" aria-selected="true">API</button>
-           <button id="config-shortcuts-tab" type="button" role="tab" aria-selected="false">Phím tắt</button>
-         </div>
-         <div id="config-api">
-           <label>Base URL hoặc endpoint</label>
-           <input id="url" type="url" placeholder="https://api.example.org/v1">
-           <label>API key</label>
-           <input id="key" type="password" autocomplete="off">
-           <label>Model</label>
-           <input id="model" placeholder="Tên model của provider">
-           <small id="vision-hint">Phân tích ảnh cần model hỗ trợ vision.</small>
-           <div class="row"><button id="save">Lưu cấu hình</button></div>
-         </div>
-         <div id="config-shortcuts" hidden>
-           <small>Bấm ô rồi gõ tổ hợp, hoặc bấm mũi tên để chọn. Browser cần một phím chính kèm Ctrl, Alt, Shift hoặc Meta.</small>
-           <div class="shortcut-row"><label for="shortcut-zero">Độ mờ 0%</label><div class="shortcut-picker"><button id="shortcut-zero" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-zero-menu" class="shortcut-menu" hidden></div></div></div>
-           <div class="shortcut-row"><label for="shortcut-full">Độ mờ 100%</label><div class="shortcut-picker"><button id="shortcut-full" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-full-menu" class="shortcut-menu" hidden></div></div></div>
-           <div class="shortcut-row"><label for="shortcut-toggle">Ẩn/hiện logo</label><div class="shortcut-picker"><button id="shortcut-toggle" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-toggle-menu" class="shortcut-menu" hidden></div></div></div>
-           <div class="row"><button id="reset-shortcuts" type="button">Khôi phục mặc định</button></div>
-         </div>
+       <div class="row">
+         <button id="pdf">Xuất PDF</button>
+         <button id="export" title="Sao lưu dữ liệu lịch sử dạng JSON">Xuất JSON</button>
        </div>
        <label>Nội dung luyện tập</label>
        <textarea id="question" placeholder="Dán câu hỏi hoặc ảnh chụp màn hình tại đây (Ctrl+V)"></textarea>
@@ -341,8 +318,30 @@
          <button id="upload" type="button">Chọn ảnh</button>
          <input id="image-files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
          <button id="clear">Xóa lịch sử</button>
-      </div>
-      <div id="result" aria-live="polite"></div>
+       </div>
+       <div id="result" aria-live="polite"></div>
+       </div>
+       <div id="settings-view" hidden>
+          <div class="config-section">
+            <h2>Kết nối AI</h2>
+            <label>Base URL hoặc endpoint</label>
+           <input id="url" type="url" placeholder="https://api.example.org/v1">
+           <label>API key</label>
+           <input id="key" type="password" autocomplete="off">
+           <label>Model</label>
+           <input id="model" placeholder="Tên model của provider">
+            <small id="vision-hint">Phân tích ảnh cần model hỗ trợ vision.</small>
+            <div class="row"><button id="save">Lưu cấu hình</button></div>
+          </div>
+          <div class="config-section">
+            <h2>Phím tắt</h2>
+           <small>Bấm ô rồi gõ tổ hợp, hoặc bấm mũi tên để chọn. Browser cần một phím chính kèm Ctrl, Alt, Shift hoặc Meta.</small>
+           <div class="shortcut-row"><label for="shortcut-zero">Độ mờ 0%</label><div class="shortcut-picker"><button id="shortcut-zero" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-zero-menu" class="shortcut-menu" hidden></div></div></div>
+           <div class="shortcut-row"><label for="shortcut-full">Độ mờ 100%</label><div class="shortcut-picker"><button id="shortcut-full" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-full-menu" class="shortcut-menu" hidden></div></div></div>
+           <div class="shortcut-row"><label for="shortcut-toggle">Ẩn/hiện logo</label><div class="shortcut-picker"><button id="shortcut-toggle" class="shortcut-input" type="button" aria-expanded="false"></button><div id="shortcut-toggle-menu" class="shortcut-menu" hidden></div></div></div>
+           <div class="row"><button id="reset-shortcuts" type="button">Khôi phục mặc định</button></div>
+          </div>
+       </div>
     </section>
      <button class="primary launch" id="launch" title="Mở AI Study Assistant">AI STUDY</button>`;
 
@@ -584,25 +583,29 @@
     function open() {
       panel.hidden = false;
       if (selected) $('question').value = selected;
-      if (!get('config', {}).url) showConfig();
+      if (!get('config', {}).url) showSettings();
     }
 
-    function showConfig() {
+    function showSettings() {
       const c = get('config', {});
       $('url').value = c.url || '';
       $('key').value = c.key || '';
       $('model').value = c.model || '';
-      $('config').hidden = false;
+      $('study-view').hidden = true;
+      $('settings-view').hidden = false;
+      $('study-tab').classList.remove('active');
+      $('settings-tab').classList.add('active');
+      $('study-tab').setAttribute('aria-selected', 'false');
+      $('settings-tab').setAttribute('aria-selected', 'true');
     }
 
-    const showConfigTab = (tab) => {
-      const shortcuts = tab === 'shortcuts';
-      $('config-api').hidden = shortcuts;
-      $('config-shortcuts').hidden = !shortcuts;
-      $('config-api-tab').classList.toggle('active', !shortcuts);
-      $('config-shortcuts-tab').classList.toggle('active', shortcuts);
-      $('config-api-tab').setAttribute('aria-selected', String(!shortcuts));
-      $('config-shortcuts-tab').setAttribute('aria-selected', String(shortcuts));
+    const showStudy = () => {
+      $('study-view').hidden = false;
+      $('settings-view').hidden = true;
+      $('study-tab').classList.add('active');
+      $('settings-tab').classList.remove('active');
+      $('study-tab').setAttribute('aria-selected', 'true');
+      $('settings-tab').setAttribute('aria-selected', 'false');
     };
 
     function endpoint(raw) {
@@ -617,15 +620,14 @@
 
     $('launch').onclick = () => { if (panel.hidden) open(); else panel.hidden = true; };
     $('close').onclick = () => { panel.hidden = true; };
-    $('settings').onclick = showConfig;
-    $('config-api-tab').onclick = () => showConfigTab('api');
-    $('config-shortcuts-tab').onclick = () => showConfigTab('shortcuts');
+    $('study-tab').onclick = showStudy;
+    $('settings-tab').onclick = showSettings;
     document.addEventListener('pointerdown', (event) => {
       if (!panel.hidden && !event.composedPath().includes(host)) panel.hidden = true;
     }, true);
 
     if (typeof GM_registerMenuCommand === 'function') {
-      GM_registerMenuCommand('AI Study: cấu hình', () => { open(); showConfig(); });
+      GM_registerMenuCommand('AI Study: cấu hình', () => { open(); showSettings(); });
       GM_registerMenuCommand('AI Study: bật/tắt tự động trên web này', () => { $('auto').checked = !$('auto').checked; $('auto').onchange(); });
     }
 
@@ -637,7 +639,7 @@
         endpoint(url);
         if (!key || !model) throw Error('Nhập API key và model.');
         put('config', { url, key, model });
-        $('config').hidden = true;
+        showStudy();
         $('key').value = '';
         $('result').textContent = 'Đã lưu cấu hình.';
       } catch (e) {
@@ -730,7 +732,7 @@
       const onlyAnswers = answerOnly;
       const version = modeVersion;
       const c = get('config', {});
-      if (!c.url || !c.key || !c.model) { showConfig(); return; }
+       if (!c.url || !c.key || !c.model) { showSettings(); return; }
       if ((!q && !images.length) || q.length > 20000) {
         $('result').textContent = 'Nhập nội dung tối đa 20.000 ký tự hoặc dán ảnh câu hỏi.';
         return;
