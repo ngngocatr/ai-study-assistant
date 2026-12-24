@@ -28,6 +28,7 @@
     let handlePanelKey = null;
     let handlePanelPaste = null;
     let handleShortcutKey = null;
+    let captureShortcutInput = null;
   // Đăng ký ở document-start để phím tắt của trang không chặn nhập trong panel.
     for (const type of ['keydown', 'keypress', 'keyup', 'beforeinput', 'paste']) {
       W.addEventListener(type, (event) => {
@@ -757,6 +758,7 @@
 
     // Sự kiện bị chặn ở window nên xử lý phím trong cùng capture handler.
     handlePanelKey = (event) => {
+      if (event.type === 'keydown' && captureShortcutInput && captureShortcutInput(event)) return;
       if (event.type !== 'keydown' || root.activeElement !== $('question') || event.key !== 'Enter' ||
           event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
@@ -1861,25 +1863,29 @@
       applyTheme();
     };
     const bindShortcutInput = (id, key) => {
-      $(id).addEventListener('keydown', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const shortcut = shortcutFromEvent(event);
-        if (shortcut === null) return;
-        if (!shortcut) {
-          $(id).blur();
-          refreshShortcutInputs();
-          return;
-        }
-        uiCfg.shortcuts[key] = shortcut;
-        saveUi();
-        refreshShortcutInputs();
-        $(id).blur();
-      });
+      $(id).dataset.shortcutKey = key;
     };
     bindShortcutInput('shortcut-zero', 'zero');
     bindShortcutInput('shortcut-full', 'full');
     bindShortcutInput('shortcut-toggle', 'toggle');
+    captureShortcutInput = (event) => {
+      const input = root.activeElement;
+      const key = input?.dataset?.shortcutKey;
+      if (!key) return false;
+      event.preventDefault();
+      const shortcut = shortcutFromEvent(event);
+      if (shortcut === null) return true;
+      if (!shortcut) {
+        input.blur();
+        refreshShortcutInputs();
+        return true;
+      }
+      uiCfg.shortcuts[key] = shortcut;
+      saveUi();
+      refreshShortcutInputs();
+      input.blur();
+      return true;
+    };
     $('reset-shortcuts').onclick = () => {
       uiCfg.shortcuts = Object.assign({}, defaultShortcuts);
       saveUi();
